@@ -2,6 +2,15 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   
   <url>
+    <loc>https://blog.al4n4n.com/CVE-2026-61500-Rejetto-HFS-Session-Forgery-Predictable-Signing-Key/</loc>
+    
+    <lastmod>2026-12-01</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
     <loc>https://blog.al4n4n.com/CVE-2026-134401-Chrome-Variations-HTTP-Seed-Fallback/</loc>
     
     <lastmod>2026-11-27</lastmod>
@@ -220,7 +229,7 @@
 
   <url>
     <loc>https://blog.al4n4n.com/</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>

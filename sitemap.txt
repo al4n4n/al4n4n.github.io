@@ -1,3 +1,4 @@
+https://blog.al4n4n.com/CVE-2026-61500-Rejetto-HFS-Session-Forgery-Predictable-Signing-Key/
 https://blog.al4n4n.com/CVE-2026-134401-Chrome-Variations-HTTP-Seed-Fallback/
 https://blog.al4n4n.com/CVE-2026-132825-Ruby-Case-Conversion-Heap-Buffer-Overflow/
 https://blog.al4n4n.com/CVE-2026-114938-Java4Shell-AVX512-Base64-Heap-Overflow/
