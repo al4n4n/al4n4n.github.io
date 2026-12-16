@@ -2,6 +2,15 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   
   <url>
+    <loc>https://blog.al4n4n.com/CVE-2026-130526-ColdFusion-XSLT-Stylesheet-XXE/</loc>
+    
+    <lastmod>2026-12-16</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
     <loc>https://blog.al4n4n.com/CVE-2026-140097-Vite-Dev-Server-Virtual-Module-Code-Injection/</loc>
     
     <lastmod>2026-12-14</lastmod>
@@ -83,7 +92,7 @@
   </url>
   
   <url>
-    <loc>https://blog.al4n4n.com/CVE-2026-123007-Nginx-HTTP2-Send-Window-Overflow/</loc>
+    <loc>https://blog.al4n4n.com/CVE-2026-114938-Java4Shell-AVX512-Base64-Heap-Overflow/</loc>
     
     <lastmod>2026-11-18</lastmod>
     
@@ -92,7 +101,7 @@
   </url>
   
   <url>
-    <loc>https://blog.al4n4n.com/CVE-2026-114938-Java4Shell-AVX512-Base64-Heap-Overflow/</loc>
+    <loc>https://blog.al4n4n.com/CVE-2026-123007-Nginx-HTTP2-Send-Window-Overflow/</loc>
     
     <lastmod>2026-11-18</lastmod>
     
@@ -283,7 +292,7 @@
 
   <url>
     <loc>https://blog.al4n4n.com/</loc>
-    <lastmod>2026-12-14</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
