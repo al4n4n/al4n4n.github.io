@@ -2,6 +2,15 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   
   <url>
+    <loc>https://blog.al4n4n.com/CVE-2026-127507-Oracle-XML-DB-Pre-Auth-Out-of-Bounds-Write/</loc>
+    
+    <lastmod>2026-12-17</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
     <loc>https://blog.al4n4n.com/CVE-2026-130526-ColdFusion-XSLT-Stylesheet-XXE/</loc>
     
     <lastmod>2026-12-17</lastmod>
@@ -38,7 +47,7 @@
   </url>
   
   <url>
-    <loc>https://blog.al4n4n.com/CVE-2026-136716-Drupal-Installer-Site-Takeover/</loc>
+    <loc>https://blog.al4n4n.com/CVE-2026-134815-simple-git-Exec-Argument-Injection/</loc>
     
     <lastmod>2026-12-03</lastmod>
     
@@ -47,7 +56,7 @@
   </url>
   
   <url>
-    <loc>https://blog.al4n4n.com/CVE-2026-134815-simple-git-Exec-Argument-Injection/</loc>
+    <loc>https://blog.al4n4n.com/CVE-2026-136716-Drupal-Installer-Site-Takeover/</loc>
     
     <lastmod>2026-12-03</lastmod>
     
@@ -110,7 +119,7 @@
   </url>
   
   <url>
-    <loc>https://blog.al4n4n.com/CVE-2026-104007-LibreOffice-JDBC-Pivot-Table-RCE/</loc>
+    <loc>https://blog.al4n4n.com/CVE-2026-104692-LibreOffice-HSQLDB-JDBC-Code-Execution/</loc>
     
     <lastmod>2026-11-16</lastmod>
     
@@ -119,7 +128,7 @@
   </url>
   
   <url>
-    <loc>https://blog.al4n4n.com/CVE-2026-104692-LibreOffice-HSQLDB-JDBC-Code-Execution/</loc>
+    <loc>https://blog.al4n4n.com/CVE-2026-104007-LibreOffice-JDBC-Pivot-Table-RCE/</loc>
     
     <lastmod>2026-11-16</lastmod>
     
