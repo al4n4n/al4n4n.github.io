@@ -2,6 +2,15 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   
   <url>
+    <loc>https://blog.al4n4n.com/CVE-2026-143945-Nodejs-V8-JSON-Parser-Use-After-Free/</loc>
+    
+    <lastmod>2026-12-19</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
     <loc>https://blog.al4n4n.com/CVE-2026-127507-Oracle-XML-DB-Pre-Auth-Out-of-Bounds-Write/</loc>
     
     <lastmod>2026-12-17</lastmod>
@@ -301,7 +310,7 @@
 
   <url>
     <loc>https://blog.al4n4n.com/</loc>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
