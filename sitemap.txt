@@ -4,8 +4,8 @@ https://blog.al4n4n.com/CVE-2026-130526-ColdFusion-XSLT-Stylesheet-XXE/
 https://blog.al4n4n.com/CVE-2026-140097-Vite-Dev-Server-Virtual-Module-Code-Injection/
 https://blog.al4n4n.com/CVE-2026-120506-orjson-NumPy-Float64-Heap-Buffer-Overflow/
 https://blog.al4n4n.com/CVE-2026-97631-EDK-II-PXE-ICMP-Error-Overflow-Pre-Boot-RCE/
-https://blog.al4n4n.com/CVE-2026-134815-simple-git-Exec-Argument-Injection/
 https://blog.al4n4n.com/CVE-2026-136716-Drupal-Installer-Site-Takeover/
+https://blog.al4n4n.com/CVE-2026-134815-simple-git-Exec-Argument-Injection/
 https://blog.al4n4n.com/CVE-2026-125615-Movable-Type-Wizard-Command-Injection/
 https://blog.al4n4n.com/CVE-2026-61500-Rejetto-HFS-Session-Forgery-Predictable-Signing-Key/
 https://blog.al4n4n.com/CVE-2026-134401-Chrome-Variations-HTTP-Seed-Fallback/
