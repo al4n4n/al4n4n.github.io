@@ -1,6 +1,7 @@
+https://blog.al4n4n.com/CVE-2026-151084-GitLab-ExifTool-Eval-Injection/
 https://blog.al4n4n.com/CVE-2026-143945-Nodejs-V8-JSON-Parser-Use-After-Free/
-https://blog.al4n4n.com/CVE-2026-127507-Oracle-XML-DB-Pre-Auth-Out-of-Bounds-Write/
 https://blog.al4n4n.com/CVE-2026-130526-ColdFusion-XSLT-Stylesheet-XXE/
+https://blog.al4n4n.com/CVE-2026-127507-Oracle-XML-DB-Pre-Auth-Out-of-Bounds-Write/
 https://blog.al4n4n.com/CVE-2026-140097-Vite-Dev-Server-Virtual-Module-Code-Injection/
 https://blog.al4n4n.com/CVE-2026-120506-orjson-NumPy-Float64-Heap-Buffer-Overflow/
 https://blog.al4n4n.com/CVE-2026-97631-EDK-II-PXE-ICMP-Error-Overflow-Pre-Boot-RCE/
