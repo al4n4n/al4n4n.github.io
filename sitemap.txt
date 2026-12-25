@@ -1,3 +1,4 @@
+https://blog.al4n4n.com/CVE-2026-142621-Grafana-SQL-Expressions-Race-Condition/
 https://blog.al4n4n.com/CVE-2026-151084-GitLab-ExifTool-Eval-Injection/
 https://blog.al4n4n.com/CVE-2026-143945-Nodejs-V8-JSON-Parser-Use-After-Free/
 https://blog.al4n4n.com/CVE-2026-130526-ColdFusion-XSLT-Stylesheet-XXE/
