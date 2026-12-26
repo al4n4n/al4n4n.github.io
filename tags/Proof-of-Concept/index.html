@@ -1,25 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width">
-<meta name="theme-color" content="#222" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#222" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 8.1.1">
-
-  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-192x192.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon.ico">
-  <link rel="mask-icon" href="/images/logo.svg" color="#222">
-
-<link rel="stylesheet" href="/css/main.css">
-
-
-
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" integrity="sha256-4Lad8m4ZWW1Lgb9+sMVLYEfnIh7BjV1NQMEe79Pviks=" crossorigin="anonymous">
-
-<script class="next-config" data-name="main" type="application/json">{"hostname":"blog.al4n4n.com","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.29.1","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"default","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":true,"style":"mac"},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"Searching...","empty":"We didn't find any results for the search: ${query}","hits_time":"${hits} results found in ${time} ms","hits":"${hits} results found"},"path":"/search.json","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js" defer></script>
-
-    <meta name="description" content="Vulnerability research by Al4n4n: source-level CVE analyses, root causes, and working PoCs.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tag: Proof of Concept | Al4n4n&#39;s Blog</title>
+<script>
+{
+  // Set the theme before the page shows: the choice of the reader, or the setting of the system.
+  let choice;
+  try { choice = localStorage.getItem('theme'); } catch {}
+  document.documentElement.dataset.theme = choice || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+}
+</script>
+<link rel="canonical" href="https://blog.al4n4n.com/tags/Proof-of-Concept/">
+<meta name="description" content="Vulnerability research by Al4n4n: source-level CVE analyses, root causes, and working PoCs.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Al4n4n&#39;s Blog">
 <meta property="og:url" content="https://blog.al4n4n.com/tags/Proof-of-Concept/">
@@ -30,398 +24,98 @@
 <meta property="article:author" content="Al4n &quot;Dadb0d&quot; 4n">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://blog.al4n4n.com/images/og.png">
+<link rel="icon" href="/images/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192x192.png">
+<link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&amp;family=Source+Code+Pro:wght@400;600&amp;display=swap">
+<link rel="stylesheet" href="/css/style.css">
+<script src="/js/site.js" defer></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4c280a5d2f064d3290f81891059072fc"}'></script>
 
-
-<link rel="canonical" href="https://blog.al4n4n.com/tags/Proof-of-Concept/">
-
-
-<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":false,"lang":"en","comments":"","permalink":"","path":"tags/Proof-of-Concept/index.html","title":""}</script>
-
-<script class="next-config" data-name="calendar" type="application/json">""</script>
-<title>Tag: Proof of Concept | Al4n4n's Blog</title>
-  
-
-
-
-  <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{&quot;token&quot;: &quot;4c280a5d2f064d3290f81891059072fc&quot;}'></script>
-
-
-
-
-
-  
-<script src="/js/utils.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
-
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.5.0/search.js" integrity="sha256-xFC6PJ82SL9b3WkGjFavNiA9gm5z6UBxWPiu4CYjptg=" crossorigin="anonymous" defer></script>
-<script src="/js/third-party/search/local-search.js" defer></script>
-
-
-  <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.10.1/mermaid.min.js","integrity":"sha256-BmQmdWDS8X2OTbrwELWK366LV6escyWhHHe0XCTU/Hk="}}</script>
-  <script src="/js/third-party/tags/mermaid.js" defer></script>
-
-
-
-
-
-  
-
-
-
-
-
-  <noscript>
-    <link rel="stylesheet" href="/css/noscript.css">
-  </noscript>
-<link rel="alternate" href="/atom.xml" title="Al4n4n's Blog" type="application/atom+xml">
+<meta name="generator" content="Hexo 8.1.1"><link rel="alternate" href="/atom.xml" title="Al4n4n's Blog" type="application/atom+xml">
 </head>
-
-<body itemscope itemtype="http://schema.org/WebPage">
-  <div class="headband"></div>
-
-  <main class="main">
-    <div class="column">
-      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
-  <div class="site-nav-search popup-trigger" aria-label="Search" role="button">
-      <i class="fa fa-search fa-fw fa-lg"></i>
+<body>
+<header class="side">
+<div class="stay">
+  <a class="name" href="/"><img src="/images/logo.png" alt="" width="56" height="56">Al4n4n</a>
+  <p class="intro">I reproduce public security bugs, explain why they happen, and share a PoC that runs.</p>
+  <div class="tools">
+    <button type="button" data-open="search" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/></svg><span>Search</span><kbd>/</kbd></button>
+    <button type="button" class="theme" aria-label="Change between light and dark" title="Change between light and dark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/></svg></button>
   </div>
-
-  <div class="site-meta">
-
-    <a href="/" class="brand" rel="start">
-      <i class="logo-line"></i>
-      <p class="site-title">Al4n4n's Blog</p>
-      <i class="logo-line"></i>
-    </a>
-      <p class="site-subtitle" itemprop="description">Build something meaningful</p>
-  </div>
-
-  <div class="site-nav-toggle" aria-label="Toggle navigation bar" role="button">
-      <i class="fa fa-ellipsis fa-fw fa-lg"></i>
-  </div>
-</div>
-
-
-
-<nav class="site-nav">
-  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>Home</a></li><li class="menu-item menu-item-topics"><a href="/categories/" rel="section"><i class="fa fa-layer-group fa-fw"></i>Topics</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>About</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>Archives</a></li>
-      <li class="menu-item menu-item-search">
-        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>Search
-        </a>
-      </li>
-  </ul>
-</nav>
-
-
-
-  
-  <template id="search-popup-template"><div class="search-pop-overlay">
-    <div class="popup search-popup">
-      <div class="search-header">
-        <span class="search-icon">
-          <i class="fa fa-search"></i>
-        </span>
-        <div class="search-input-container">
-          <input autocomplete="off" autocapitalize="off" maxlength="80"
-                placeholder="Searching..." spellcheck="false"
-                type="search" class="search-input">
-        </div>
-        <span class="popup-btn-close" role="button">
-          <i class="fa fa-times-circle"></i>
-        </span>
-      </div>
-      <div class="search-result-container">
-        <div class="search-result-icon">
-          <i class="fa fa-spinner fa-pulse fa-5x"></i>
-        </div>
-      </div>
-    </div>
-  </div></template>
-
-</header>
-        
-  
-  <aside class="sidebar">
-
-    <div class="sidebar-inner sidebar-overview-active">
-      <ul class="sidebar-nav">
-        <li class="sidebar-nav-toc">
-          Table of Contents
-        </li>
-        <li class="sidebar-nav-overview">
-          Overview
-        </li>
-      </ul>
-
-      <div class="sidebar-panel-container">
-        <!--noindex-->
-        <div class="post-toc-wrap sidebar-panel">
-        </div>
-        <!--/noindex-->
-
-        <div class="site-overview-wrap sidebar-panel">
-          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
-    <img class="site-author-image" itemprop="image" alt="Al4n "Dadb0d" 4n"
-      src="/images/logo.png">
-  <p class="site-author-name" itemprop="name">Al4n "Dadb0d" 4n</p>
-  <div class="site-description" itemprop="description">Passionate security researcher; AI enthusiast; with a dadbod</div>
-</div>
-<div class="site-state-wrap animated">
-  <nav class="site-state">
-      <div class="site-state-item site-state-posts">
-        <a href="/archives/">
-          <span class="site-state-item-count">36</span>
-          <span class="site-state-item-name">posts</span>
-        </a>
-      </div>
-      <div class="site-state-item site-state-categories">
-          <a href="/categories/">
-        <span class="site-state-item-count">6</span>
-        <span class="site-state-item-name">topics</span></a>
-      </div>
-      <div class="site-state-item site-state-tags">
-        <span class="site-state-item-count">179</span>
-        <span class="site-state-item-name">tags</span>
-      </div>
+  <nav aria-label="Main">
+    <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Posts</a>
+    <a href="/categories/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.500V4h8.500l7.500 7.500-8.500 8.500z"/><circle cx="8.300" cy="8.300" r=".8" fill="currentColor"/></svg>Topics</a>
+    <ul>
+      <li><a href="/categories/Web-Apps/">Web Apps<span>11</span></a></li>
+      <li><a href="/categories/Browsers-and-Desktop-Apps/">Browsers and Desktop Apps<span>6</span></a></li>
+      <li><a href="/categories/Language-Runtimes/">Language Runtimes<span>6</span></a></li>
+      <li><a href="/categories/Libraries-and-Dev-Tools/">Libraries and Dev Tools<span>5</span></a></li>
+      <li><a href="/categories/Kernel-and-Firmware/">Kernel and Firmware<span>5</span></a></li>
+      <li><a href="/categories/Servers/">Servers<span>3</span></a></li>
+    </ul>
+    <a href="/about/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.200" r="3.700"/><path d="M4.800 20a7.200 7.200 0 0 1 14.400 0"/></svg>About</a>
+    <a target="_blank" rel="noopener" href="https://github.com/al4n4n/achilles-heel"><svg viewBox="0 0 24 24" aria-hidden="true" class="solid"><path d="M12 1.800a10.400 10.400 0 0 0-3.300 20.300c.5.1.7-.2.7-.5v-1.800c-2.900.6-3.500-1.400-3.500-1.400-.5-1.200-1.200-1.500-1.200-1.500-.9-.6.1-.6.1-.6 1 .1 1.600 1.100 1.600 1.100.9 1.600 2.400 1.100 3 .9.1-.7.4-1.100.7-1.400-2.300-.3-4.800-1.200-4.800-5.200 0-1.100.4-2.100 1.100-2.800-.1-.3-.5-1.300.1-2.800 0 0 .9-.3 2.900 1.100a10 10 0 0 1 5.200 0c2-1.400 2.900-1.100 2.900-1.100.6 1.500.2 2.500.1 2.800.7.7 1.100 1.700 1.100 2.800 0 4-2.500 4.900-4.800 5.200.4.3.7 1 .7 1.900v2.800c0 .3.2.6.7.5A10.400 10.400 0 0 0 12 1.800Z"/></svg>GitHub</a>
+    <a href="/atom.xml"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a8 8 0 0 1 8 8M5 4.500A14.500 14.500 0 0 1 19.500 19"/><circle cx="6.200" cy="17.800" r="1" fill="currentColor"/></svg>RSS</a>
   </nav>
 </div>
-  <div class="links-of-author animated">
-      <span class="links-of-author-item">
-        <a href="https://github.com/al4n4n" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;al4n4n" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
-      </span>
-      <span class="links-of-author-item">
-        <a href="/atom.xml" title="RSS → &#x2F;atom.xml" rel="noopener me"><i class="fa fa-rss fa-fw"></i>RSS</a>
-      </span>
-  </div>
+</header>
 
-        </div>
-      </div>
-    </div>
-
-    
-  </aside>
-
-
-    </div>
-
-    <div class="main-inner tag posts-collapse">
-
-
-  
-  
-  
-  <div class="post-block">
-    <div class="post-content">
-      <div class="collection-title">
-        <h1 class="collection-header">Proof of Concept
-          <small>Tag</small>
-        </h1>
-      </div>
-
-      
-    <div class="collection-year">
-      <span class="collection-header">2026</span>
-    </div>
-
-  <article itemscope itemtype="http://schema.org/Article">
-    <header class="post-header">
-      <div class="post-meta-container">
-        <time itemprop="dateCreated"
-              datetime="2026-11-04T11:00:00-08:00"
-              content="2026-11-04">
-          11-04
-        </time>
-      </div>
-
-      <div class="post-title">
-          <a class="post-title-link" href="/btcpay-greenfield-2fa-bypass/" itemprop="url">
-            <span itemprop="name">BTCPay Server: The 2FA That Only Protected the Front Door</span>
-          </a>
-      </div>
-
-      
-    </header>
-  </article>
-
-  <article itemscope itemtype="http://schema.org/Article">
-    <header class="post-header">
-      <div class="post-meta-container">
-        <time itemprop="dateCreated"
-              datetime="2026-11-04T10:30:00-08:00"
-              content="2026-11-04">
-          11-04
-        </time>
-      </div>
-
-      <div class="post-title">
-          <a class="post-title-link" href="/CVE-2026-110186-Langflow-Code-Injection-pydoc-Scanner-Bypass/" itemprop="url">
-            <span itemprop="name">CVE-2026-110186: The Scanner That Forgot About pydoc</span>
-          </a>
-      </div>
-
-      
-    </header>
-  </article>
-
-  <article itemscope itemtype="http://schema.org/Article">
-    <header class="post-header">
-      <div class="post-meta-container">
-        <time itemprop="dateCreated"
-              datetime="2026-11-04T09:30:00-08:00"
-              content="2026-11-04">
-          11-04
-        </time>
-      </div>
-
-      <div class="post-title">
-          <a class="post-title-link" href="/CVE-2026-58115-Siemens-IoT2050-Node-RED-Unauthenticated-Root-RCE/" itemprop="url">
-            <span itemprop="name">CVE-2026-58115: The Root Shell Was Already Listening on Port 1880</span>
-          </a>
-      </div>
-
-      
-    </header>
-  </article>
-
-  <article itemscope itemtype="http://schema.org/Article">
-    <header class="post-header">
-      <div class="post-meta-container">
-        <time itemprop="dateCreated"
-              datetime="2026-11-01T16:00:00-08:00"
-              content="2026-11-01">
-          11-01
-        </time>
-      </div>
-
-      <div class="post-title">
-          <a class="post-title-link" href="/CVE-2026-98432-Linux-Kernel-TCP-Race-UAF/" itemprop="url">
-            <span itemprop="name">CVE-2026-98432: Two Lines of Diff, Ten Years of a Use-After-Free in Linux TCP</span>
-          </a>
-      </div>
-
-      
-    </header>
-  </article>
-
-  <article itemscope itemtype="http://schema.org/Article">
-    <header class="post-header">
-      <div class="post-meta-container">
-        <time itemprop="dateCreated"
-              datetime="2026-10-27T14:00:00-07:00"
-              content="2026-10-27">
-          10-27
-        </time>
-      </div>
-
-      <div class="post-title">
-          <a class="post-title-link" href="/CVE-2026-102785-YOOtheme-Pro-Image-Handler-RCE/" itemprop="url">
-            <span itemprop="name">CVE-2026-102785: YOOtheme Pro's Image Handler Signs Your Webshell for You</span>
-          </a>
-      </div>
-
-      
-    </header>
-  </article>
-
-  <article itemscope itemtype="http://schema.org/Article">
-    <header class="post-header">
-      <div class="post-meta-container">
-        <time itemprop="dateCreated"
-              datetime="2026-10-24T23:30:00-07:00"
-              content="2026-10-24">
-          10-24
-        </time>
-      </div>
-
-      <div class="post-title">
-          <a class="post-title-link" href="/ZDI-CAN-33774-ksmbd-Protocol-Dispatch-Race-Condition/" itemprop="url">
-            <span itemprop="name">ZDI-CAN-33774: ksmbd Protocol Dispatch Race, 28 Heap Bytes Walk Out the Door</span>
-          </a>
-      </div>
-
-      
-    </header>
-  </article>
-
-  <article itemscope itemtype="http://schema.org/Article">
-    <header class="post-header">
-      <div class="post-meta-container">
-        <time itemprop="dateCreated"
-              datetime="2026-10-24T23:00:00-07:00"
-              content="2026-10-24">
-          10-24
-        </time>
-      </div>
-
-      <div class="post-title">
-          <a class="post-title-link" href="/CVE-2026-115560-PHP-Session-Upload-Progress-RCE/" itemprop="url">
-            <span itemprop="name">CVE-2026-115560: PHP Session Upload Progress Object Injection, Your Config Betrays You</span>
-          </a>
-      </div>
-
-      
-    </header>
-  </article>
-
-  <article itemscope itemtype="http://schema.org/Article">
-    <header class="post-header">
-      <div class="post-meta-container">
-        <time itemprop="dateCreated"
-              datetime="2026-10-24T22:00:00-07:00"
-              content="2026-10-24">
-          10-24
-        </time>
-      </div>
-
-      <div class="post-title">
-          <a class="post-title-link" href="/ZDI-CAN-33549-ksmbd-SMB-Direct-Integer-Underflow/" itemprop="url">
-            <span itemprop="name">ZDI-CAN-33549: ksmbd SMB Direct Integer Underflow, 8 Bytes to Kernel Crash</span>
-          </a>
-      </div>
-
-      
-    </header>
-  </article>
-
-    </div>
-  </div>
-  
-  
-  
-
+<main>
+<h1>Proof of Concept</h1>
+<div class="posts">
+<article>
+  <h2><a href="/btcpay-greenfield-2fa-bypass/">BTCPay Server: The 2FA That Only Protected the Front Door</a></h2>
+  <p class="preview">BTCPay Server&#39;s Greenfield API bypasses TOTP 2FA because the Basic Auth handler only checks for FIDO2 hardware keys, not authenticator apps. Email + password = full API access. Fixed in v2.4.2 (PR #7491). Lab reproduction, detection rules, PCAP.</p>
+  <p class="info"><a href="/categories/Web-Apps/">Web Apps</a><time datetime="2026-11-04T19:00:00.000Z">November 4, 2026</time></p>
+</article>
+<article>
+  <h2><a href="/CVE-2026-110186-Langflow-Code-Injection-pydoc-Scanner-Bypass/">The Scanner That Forgot About pydoc</a></h2>
+  <p class="preview">CVE-2026-110186: Langflow OSS agentic code scanner blocks os, subprocess, ctypes — but not pydoc, which re-exports the entire os module. My PoC runs pydoc.os.popen() through the flow API, with no credentials when LANGFLOW_AUTO_LOGIN=true (the default). CVSS 9.8.</p>
+  <p class="info"><a href="/categories/Web-Apps/">Web Apps</a><time datetime="2026-11-04T18:30:00.000Z">November 4, 2026</time></p>
+</article>
+<article>
+  <h2><a href="/CVE-2026-58115-Siemens-IoT2050-Node-RED-Unauthenticated-Root-RCE/">The Root Shell Was Already Listening on Port 1880</a></h2>
+  <p class="preview">CVE-2026-58115: Siemens SIMATIC IoT2050 Advanced ships Node-RED as root with no adminAuth. Two unauthenticated HTTP requests deploy a flow and run a command as uid 0. CVSS 10.0, exploited in the wild. I rebuilt the configuration from Siemens&#39; public BSP, wrote a PoC, scanner, live PCAP and detection rules.</p>
+  <p class="info"><a href="/categories/Kernel-and-Firmware/">Kernel and Firmware</a><time datetime="2026-11-04T17:30:00.000Z">November 4, 2026</time></p>
+</article>
+<article>
+  <h2><a href="/CVE-2026-98432-Linux-Kernel-TCP-Race-UAF/">Two Lines of Diff, Ten Years of a Use-After-Free in Linux TCP</a></h2>
+  <p class="preview">CVE-2026-98432: a use-after-free in the Linux kernel&#39;s TCP/IPv4 stack, CVSS 9.8, remote and pre-auth. Two kfree calls should be kfree_rcu. Affects Linux 4.4 up to the fixed stable releases. My PoC triggers the use-after-free under KASAN. It does not show a memory leak or code execution.</p>
+  <p class="info"><a href="/categories/Kernel-and-Firmware/">Kernel and Firmware</a><time datetime="2026-11-02T00:00:00.000Z">November 1, 2026</time></p>
+</article>
+<article>
+  <h2><a href="/CVE-2026-102785-YOOtheme-Pro-Image-Handler-RCE/">YOOtheme Pro&#39;s Image Handler Signs Your Webshell for You</a></h2>
+  <p class="preview">CVE-2026-102785: unauthenticated RCE in YOOtheme Pro 5.0.0-5.0.52. The image transformation handler doesn&#39;t fully bind operations to its request signature. Grab any public signed image URL, add FROMFILE + SAVE with path traversal, and the handler writes a JPEG/PHP polyglot webshell for you. CVSS 10.0, actively exploited.</p>
+  <p class="info"><a href="/categories/Web-Apps/">Web Apps</a><time datetime="2026-10-27T21:00:00.000Z">October 27, 2026</time></p>
+</article>
+<article>
+  <h2><a href="/ZDI-CAN-33774-ksmbd-Protocol-Dispatch-Race-Condition/">ksmbd Protocol Dispatch Race, 28 Heap Bytes Walk Out the Door</a></h2>
+  <p class="preview">ZDI-CAN-33774 CVSS 9.0: a race condition in Linux ksmbd&#39;s protocol dispatch leaks 28 bytes of kernel heap to unauthenticated attackers. One TCP write carrying mixed SMB1/SMB2 packets flips the handler table while work items are still queued. Full PoC with KASAN proof and wire-leaked heap bytes.</p>
+  <p class="info"><a href="/categories/Kernel-and-Firmware/">Kernel and Firmware</a><time datetime="2026-10-25T06:30:00.000Z">October 24, 2026</time></p>
+</article>
+<article>
+  <h2><a href="/CVE-2026-115560-PHP-Session-Upload-Progress-RCE/">PHP Session Upload Progress Object Injection, Your Config Betrays You</a></h2>
+  <p class="preview">CVE-2026-115560: unpatched PHP session upload-progress serialize_handler mismatch gives unauthenticated attackers object injection when three conditions are true. Code execution also needs a gadget class. My lab uses one that I wrote.</p>
+  <p class="info"><a href="/categories/Language-Runtimes/">Language Runtimes</a><time datetime="2026-10-25T06:00:00.000Z">October 24, 2026</time></p>
+</article>
+<article>
+  <h2><a href="/ZDI-CAN-33549-ksmbd-SMB-Direct-Integer-Underflow/">ksmbd SMB Direct Integer Underflow, 8 Bytes to Kernel Crash</a></h2>
+  <p class="preview">ZDI-CAN-33549 CVSS 9.0: a one-line integer underflow in Linux ksmbd&#39;s SMB Direct RDMA handler lets an authenticated attacker write 8KB past an 8-byte kernel heap allocation. Full PoC over RDMA with KASAN proof and 0x4141414141414141 in kernel registers.</p>
+  <p class="info"><a href="/categories/Kernel-and-Firmware/">Kernel and Firmware</a><time datetime="2026-10-25T05:00:00.000Z">October 24, 2026</time></p>
+</article>
 </div>
-  </main>
 
-  <footer class="footer">
-    <div class="footer-inner">
 
-  <div class="copyright">
-    &copy; 
-    <span itemprop="copyrightYear">2026</span>
-    <span class="with-love">
-      <i class="fa fa-heart"></i>
-    </span>
-    <span class="author" itemprop="copyrightHolder">Al4n "Dadb0d" 4n</span>
-  </div>
-  <div class="powered-by">Powered by <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/" rel="noopener" target="_blank">NexT.Gemini</a>
-  </div>
-
-    </div>
-  </footer>
-
-  
-  <div class="toggle sidebar-toggle" role="button">
-    <span class="toggle-line"></span>
-    <span class="toggle-line"></span>
-    <span class="toggle-line"></span>
-  </div>
-  <div class="back-to-top" role="button" aria-label="Back to top">
-    <i class="fa fa-arrow-up fa-lg"></i>
-    <span>0%</span>
-  </div>
-
-<noscript>
-  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
-</noscript>
+</main>
+<dialog id="search" aria-label="Search" data-index="/search.json">
+  <form>
+    <input type="search" aria-label="Search posts" placeholder="Search titles, CVE numbers and text" autocomplete="off" spellcheck="false" autofocus>
+    <p role="status"></p>
+    <ul></ul>
+  </form>
+</dialog>
 
 </body>
 </html>
