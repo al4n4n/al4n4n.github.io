@@ -2,16 +2,16 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   
   <url>
-    <loc>https://blog.al4n4n.com/categories/</loc>
+    <loc>https://blog.al4n4n.com/CVE-2026-139968-Movable-Type-Data-API-Perl-Code-Injection/</loc>
     
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2026-12-25</lastmod>
     
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   
   <url>
-    <loc>https://blog.al4n4n.com/CVE-2026-139968-Movable-Type-Data-API-Perl-Code-Injection/</loc>
+    <loc>https://blog.al4n4n.com/categories/</loc>
     
     <lastmod>2026-12-25</lastmod>
     
