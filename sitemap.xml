@@ -2,6 +2,15 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   
   <url>
+    <loc>https://blog.al4n4n.com/categories/</loc>
+    
+    <lastmod>2026-12-26</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
     <loc>https://blog.al4n4n.com/CVE-2026-139968-Movable-Type-Data-API-Perl-Code-Injection/</loc>
     
     <lastmod>2026-12-25</lastmod>
@@ -155,7 +164,7 @@
   </url>
   
   <url>
-    <loc>https://blog.al4n4n.com/CVE-2026-104692-LibreOffice-HSQLDB-JDBC-Code-Execution/</loc>
+    <loc>https://blog.al4n4n.com/CVE-2026-104007-LibreOffice-JDBC-Pivot-Table-RCE/</loc>
     
     <lastmod>2026-11-16</lastmod>
     
@@ -164,7 +173,7 @@
   </url>
   
   <url>
-    <loc>https://blog.al4n4n.com/CVE-2026-104007-LibreOffice-JDBC-Pivot-Table-RCE/</loc>
+    <loc>https://blog.al4n4n.com/CVE-2026-104692-LibreOffice-HSQLDB-JDBC-Code-Execution/</loc>
     
     <lastmod>2026-11-16</lastmod>
     
@@ -337,12 +346,54 @@
 
   <url>
     <loc>https://blog.al4n4n.com/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
 
   
 
+  
+  <url>
+    <loc>https://blog.al4n4n.com/categories/Web-Apps/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://blog.al4n4n.com/categories/Browsers-and-Desktop-Apps/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://blog.al4n4n.com/categories/Language-Runtimes/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://blog.al4n4n.com/categories/Libraries-and-Dev-Tools/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://blog.al4n4n.com/categories/Servers/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  
+  <url>
+    <loc>https://blog.al4n4n.com/categories/Kernel-and-Firmware/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
   
 </urlset>

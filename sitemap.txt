@@ -1,3 +1,4 @@
+https://blog.al4n4n.com/categories/
 https://blog.al4n4n.com/CVE-2026-139968-Movable-Type-Data-API-Perl-Code-Injection/
 https://blog.al4n4n.com/CVE-2026-142621-Grafana-SQL-Expressions-Race-Condition/
 https://blog.al4n4n.com/CVE-2026-151084-GitLab-ExifTool-Eval-Injection/
@@ -15,8 +16,8 @@ https://blog.al4n4n.com/CVE-2026-134401-Chrome-Variations-HTTP-Seed-Fallback/
 https://blog.al4n4n.com/CVE-2026-132825-Ruby-Case-Conversion-Heap-Buffer-Overflow/
 https://blog.al4n4n.com/CVE-2026-114938-Java4Shell-AVX512-Base64-Heap-Overflow/
 https://blog.al4n4n.com/CVE-2026-123007-Nginx-HTTP2-Send-Window-Overflow/
-https://blog.al4n4n.com/CVE-2026-104692-LibreOffice-HSQLDB-JDBC-Code-Execution/
 https://blog.al4n4n.com/CVE-2026-104007-LibreOffice-JDBC-Pivot-Table-RCE/
+https://blog.al4n4n.com/CVE-2026-104692-LibreOffice-HSQLDB-JDBC-Code-Execution/
 https://blog.al4n4n.com/CVE-2026-123874-Node-HTTP2-Use-After-Free/
 https://blog.al4n4n.com/CVE-2026-128067-Pillow-libtiff-Heap-Buffer-Overflow/
 https://blog.al4n4n.com/CVE-2026-116779-FreeSWITCH-SIP-MESSAGE-Command-Execution/
@@ -36,3 +37,9 @@ https://blog.al4n4n.com/CVE-2026-109618-CVE-2026-109619-PHP-UAF-zend-bailout/
 https://blog.al4n4n.com/about/
 https://blog.al4n4n.com/CVE-2026-25253-OpenClaw-One-Click-RCE-Analysis/
 https://blog.al4n4n.com/
+https://blog.al4n4n.com/categories/Web-Apps/
+https://blog.al4n4n.com/categories/Browsers-and-Desktop-Apps/
+https://blog.al4n4n.com/categories/Language-Runtimes/
+https://blog.al4n4n.com/categories/Libraries-and-Dev-Tools/
+https://blog.al4n4n.com/categories/Servers/
+https://blog.al4n4n.com/categories/Kernel-and-Firmware/

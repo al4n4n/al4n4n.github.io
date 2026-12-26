@@ -16,9 +16,8 @@
 
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" integrity="sha256-4Lad8m4ZWW1Lgb9+sMVLYEfnIh7BjV1NQMEe79Pviks=" crossorigin="anonymous">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
 
-<script class="next-config" data-name="main" type="application/json">{"hostname":"blog.al4n4n.com","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.29.1","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"default","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":true,"style":"mac"},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"Searching...","empty":"We didn't find any results for the search: ${query}","hits_time":"${hits} results found in ${time} ms","hits":"${hits} results found"}}</script><script src="/js/config.js" defer></script>
+<script class="next-config" data-name="main" type="application/json">{"hostname":"blog.al4n4n.com","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.29.1","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"default","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":true,"style":"mac"},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"Searching...","empty":"We didn't find any results for the search: ${query}","hits_time":"${hits} results found in ${time} ms","hits":"${hits} results found"},"path":"/search.json","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js" defer></script>
 
     <meta name="description" content="Vulnerability research by Al4n4n: source-level CVE analyses, root causes, and working PoCs.">
 <meta property="og:type" content="website">
@@ -27,8 +26,10 @@
 <meta property="og:site_name" content="Al4n4n&#39;s Blog">
 <meta property="og:description" content="Vulnerability research by Al4n4n: source-level CVE analyses, root causes, and working PoCs.">
 <meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://blog.al4n4n.com/images/og.png">
 <meta property="article:author" content="Al4n &quot;Dadb0d&quot; 4n">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://blog.al4n4n.com/images/og.png">
 
 
 <link rel="canonical" href="https://blog.al4n4n.com/page/2/">
@@ -48,9 +49,11 @@
 
 
   
-<script src="/js/utils.js" defer></script><script src="/js/motion.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
 
-  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.5.0/search.js" integrity="sha256-xFC6PJ82SL9b3WkGjFavNiA9gm5z6UBxWPiu4CYjptg=" crossorigin="anonymous" defer></script>
+<script src="/js/third-party/search/local-search.js" defer></script>
+
 
   <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.10.1/mermaid.min.js","integrity":"sha256-BmQmdWDS8X2OTbrwELWK366LV6escyWhHHe0XCTU/Hk="}}</script>
   <script src="/js/third-party/tags/mermaid.js" defer></script>
@@ -71,13 +74,14 @@
 <link rel="alternate" href="/atom.xml" title="Al4n4n's Blog" type="application/atom+xml">
 </head>
 
-<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
+<body itemscope itemtype="http://schema.org/WebPage">
   <div class="headband"></div>
 
   <main class="main">
     <div class="column">
       <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
   <div class="site-nav-search popup-trigger" aria-label="Search" role="button">
+      <i class="fa fa-search fa-fw fa-lg"></i>
   </div>
 
   <div class="site-meta">
@@ -98,12 +102,39 @@
 
 
 <nav class="site-nav">
-  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>Home</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>About</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>Archives</a></li>
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>Home</a></li><li class="menu-item menu-item-topics"><a href="/categories/" rel="section"><i class="fa fa-layer-group fa-fw"></i>Topics</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>About</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>Archives</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>Search
+        </a>
+      </li>
   </ul>
 </nav>
 
 
 
+  
+  <template id="search-popup-template"><div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="Searching..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fa fa-spinner fa-pulse fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div></template>
 
 </header>
         
@@ -142,8 +173,9 @@
         </a>
       </div>
       <div class="site-state-item site-state-categories">
-        <span class="site-state-item-count">1</span>
-        <span class="site-state-item-name">categories</span>
+          <a href="/categories/">
+        <span class="site-state-item-count">6</span>
+        <span class="site-state-item-name">topics</span></a>
       </div>
       <div class="site-state-item site-state-tags">
         <span class="site-state-item-count">181</span>
@@ -217,7 +249,7 @@
       </span>
       <span class="post-meta-item-text">In</span>
         <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
-          <a href="/categories/Vulnerability-Analysis/" itemprop="url" rel="index"><span itemprop="name">Vulnerability Analysis</span></a>
+          <a href="/categories/Web-Apps/" itemprop="url" rel="index"><span itemprop="name">Web Apps</span></a>
         </span>
     </span>
 
@@ -302,7 +334,7 @@
       </span>
       <span class="post-meta-item-text">In</span>
         <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
-          <a href="/categories/Vulnerability-Analysis/" itemprop="url" rel="index"><span itemprop="name">Vulnerability Analysis</span></a>
+          <a href="/categories/Web-Apps/" itemprop="url" rel="index"><span itemprop="name">Web Apps</span></a>
         </span>
     </span>
 
@@ -387,7 +419,7 @@
       </span>
       <span class="post-meta-item-text">In</span>
         <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
-          <a href="/categories/Vulnerability-Analysis/" itemprop="url" rel="index"><span itemprop="name">Vulnerability Analysis</span></a>
+          <a href="/categories/Web-Apps/" itemprop="url" rel="index"><span itemprop="name">Web Apps</span></a>
         </span>
     </span>
 
@@ -472,7 +504,7 @@
       </span>
       <span class="post-meta-item-text">In</span>
         <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
-          <a href="/categories/Vulnerability-Analysis/" itemprop="url" rel="index"><span itemprop="name">Vulnerability Analysis</span></a>
+          <a href="/categories/Browsers-and-Desktop-Apps/" itemprop="url" rel="index"><span itemprop="name">Browsers and Desktop Apps</span></a>
         </span>
     </span>
 
@@ -557,7 +589,7 @@
       </span>
       <span class="post-meta-item-text">In</span>
         <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
-          <a href="/categories/Vulnerability-Analysis/" itemprop="url" rel="index"><span itemprop="name">Vulnerability Analysis</span></a>
+          <a href="/categories/Language-Runtimes/" itemprop="url" rel="index"><span itemprop="name">Language Runtimes</span></a>
         </span>
     </span>
 
@@ -623,7 +655,7 @@
     </span>
       <header class="post-header">
         <h2 class="post-title" itemprop="name headline">
-          <a href="/CVE-2026-114938-Java4Shell-AVX512-Base64-Heap-Overflow/" class="post-title-link" itemprop="url">CVE-2026-114938 (Java4Shell): HotSpot AVX-512 Base64 Heap Overflow -- Crashing Jenkins Before Login</a>
+          <a href="/CVE-2026-114938-Java4Shell-AVX512-Base64-Heap-Overflow/" class="post-title-link" itemprop="url">I Crashed Jenkins Before the Login Page (Java4Shell, CVE-2026-114938)</a>
         </h2>
 
         <div class="post-meta-container">
@@ -642,7 +674,7 @@
       </span>
       <span class="post-meta-item-text">In</span>
         <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
-          <a href="/categories/Vulnerability-Analysis/" itemprop="url" rel="index"><span itemprop="name">Vulnerability Analysis</span></a>
+          <a href="/categories/Language-Runtimes/" itemprop="url" rel="index"><span itemprop="name">Language Runtimes</span></a>
         </span>
     </span>
 
@@ -708,7 +740,7 @@
     </span>
       <header class="post-header">
         <h2 class="post-title" itemprop="name headline">
-          <a href="/CVE-2026-123007-Nginx-HTTP2-Send-Window-Overflow/" class="post-title-link" itemprop="url">CVE-2026-123007: nginx HTTP/2 Send Window Overflow -- Four Billion WINDOW_UPDATE Frames to a Worker Crash</a>
+          <a href="/CVE-2026-123007-Nginx-HTTP2-Send-Window-Overflow/" class="post-title-link" itemprop="url">I Sent nginx Four Billion Frames to Crash One Worker (CVE-2026-123007)</a>
         </h2>
 
         <div class="post-meta-container">
@@ -727,7 +759,7 @@
       </span>
       <span class="post-meta-item-text">In</span>
         <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
-          <a href="/categories/Vulnerability-Analysis/" itemprop="url" rel="index"><span itemprop="name">Vulnerability Analysis</span></a>
+          <a href="/categories/Servers/" itemprop="url" rel="index"><span itemprop="name">Servers</span></a>
         </span>
     </span>
 
@@ -745,82 +777,6 @@
           <!--noindex-->
             <div class="post-button">
               <a class="btn" href="/CVE-2026-123007-Nginx-HTTP2-Send-Window-Overflow/">
-                Read more &raquo;
-              </a>
-            </div>
-          <!--/noindex-->
-        
-      
-    </div>
-
-    
-    
-    
-
-    <footer class="post-footer">
-        <div class="post-eof"></div>
-      
-    </footer>
-  </article>
-</div>
-
-
-
-
-    
-
-
-<div class="post-block">
-  
-  
-
-  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="">
-    <link itemprop="mainEntityOfPage" href="https://blog.al4n4n.com/CVE-2026-104692-LibreOffice-HSQLDB-JDBC-Code-Execution/">
-
-    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
-      <meta itemprop="image" content="/images/logo.png">
-      <meta itemprop="name" content="Al4n "Dadb0d" 4n">
-    </span>
-
-    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
-      <meta itemprop="name" content="Al4n4n's Blog">
-      <meta itemprop="description" content="Passionate security researcher; AI enthusiast; with a dadbod">
-    </span>
-
-    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
-      <meta itemprop="name" content=" | Al4n4n's Blog">
-      <meta itemprop="description" content="">
-    </span>
-      <header class="post-header">
-        <h2 class="post-title" itemprop="name headline">
-          <a href="/CVE-2026-104692-LibreOffice-HSQLDB-JDBC-Code-Execution/" class="post-title-link" itemprop="url">CVE-2026-104692: LibreOffice HSQLDB Code Execution -- Arbitrary Java Method Calls From a Document's SQL</a>
-        </h2>
-
-        <div class="post-meta-container">
-          <div class="post-meta">
-    <span class="post-meta-item">
-      <span class="post-meta-item-icon">
-        <i class="far fa-calendar"></i>
-      </span>
-      <span class="post-meta-item-text">Posted on</span>
-
-      <time title="Created: 2026-11-16 00:00:00" itemprop="dateCreated datePublished" datetime="2026-11-16T00:00:00-08:00">2026-11-16</time>
-    </span>
-
-  
-</div>
-
-        </div>
-      </header>
-
-    
-    
-    
-    <div class="post-body" itemprop="articleBody">
-          <p>CVE-2026-104692: LibreOffice HSQLDB JDBC code execution via crafted .odb document, CVSS 8.5 High. Arbitrary Java method calls from SQL bypass the class allowlist through the JDBC driver path.</p>
-          <!--noindex-->
-            <div class="post-button">
-              <a class="btn" href="/CVE-2026-104692-LibreOffice-HSQLDB-JDBC-Code-Execution/">
                 Read more &raquo;
               </a>
             </div>
@@ -882,6 +838,15 @@
 
       <time title="Created: 2026-11-16 00:00:00" itemprop="dateCreated datePublished" datetime="2026-11-16T00:00:00-08:00">2026-11-16</time>
     </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">In</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/Browsers-and-Desktop-Apps/" itemprop="url" rel="index"><span itemprop="name">Browsers and Desktop Apps</span></a>
+        </span>
+    </span>
 
   
 </div>
@@ -893,10 +858,95 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <p>CVE-2026-104007: LibreOffice JDBC driver code execution via pivot table ODB fetch, CVSS 8.5 High. Full attack chain from crafted ODS to arbitrary Java code.</p>
+          <p>CVE-2026-104007: LibreOffice JDBC driver code execution via pivot table ODB fetch, CVSS 8.5 High. Attack chain from a crafted ODS to Java code, with the JAR already on the target.</p>
           <!--noindex-->
             <div class="post-button">
               <a class="btn" href="/CVE-2026-104007-LibreOffice-JDBC-Pivot-Table-RCE/">
+                Read more &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
+      
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+        <div class="post-eof"></div>
+      
+    </footer>
+  </article>
+</div>
+
+
+
+
+    
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="">
+    <link itemprop="mainEntityOfPage" href="https://blog.al4n4n.com/CVE-2026-104692-LibreOffice-HSQLDB-JDBC-Code-Execution/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/logo.png">
+      <meta itemprop="name" content="Al4n "Dadb0d" 4n">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Al4n4n's Blog">
+      <meta itemprop="description" content="Passionate security researcher; AI enthusiast; with a dadbod">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content=" | Al4n4n's Blog">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h2 class="post-title" itemprop="name headline">
+          <a href="/CVE-2026-104692-LibreOffice-HSQLDB-JDBC-Code-Execution/" class="post-title-link" itemprop="url">CVE-2026-104692: LibreOffice HSQLDB Code Execution -- Arbitrary Java Method Calls From a Document's SQL</a>
+        </h2>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">Posted on</span>
+
+      <time title="Created: 2026-11-16 00:00:00" itemprop="dateCreated datePublished" datetime="2026-11-16T00:00:00-08:00">2026-11-16</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">In</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/Browsers-and-Desktop-Apps/" itemprop="url" rel="index"><span itemprop="name">Browsers and Desktop Apps</span></a>
+        </span>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+          <p>CVE-2026-104692: LibreOffice HSQLDB JDBC code execution via crafted .odb document, CVSS 8.5 High. Arbitrary Java method calls from SQL bypass the class allowlist through the JDBC driver path.</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/CVE-2026-104692-LibreOffice-HSQLDB-JDBC-Code-Execution/">
                 Read more &raquo;
               </a>
             </div>
@@ -957,6 +1007,15 @@
       <span class="post-meta-item-text">Posted on</span>
 
       <time title="Created: 2026-11-16 00:00:00" itemprop="dateCreated datePublished" datetime="2026-11-16T00:00:00-08:00">2026-11-16</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">In</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/Language-Runtimes/" itemprop="url" rel="index"><span itemprop="name">Language Runtimes</span></a>
+        </span>
     </span>
 
   
