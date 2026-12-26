@@ -41,8 +41,7 @@
 <link rel="icon" href="/images/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192x192.png">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&amp;family=Source+Code+Pro:wght@400;600&amp;display=swap">
+<link rel="preload" href="/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/style.css">
 <script src="/js/site.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"ZDI-CAN-33774: ksmbd Protocol Dispatch Race, 28 Heap Bytes Walk Out the Door","description":"ZDI-CAN-33774 CVSS 9.0: a race condition in Linux ksmbd's protocol dispatch leaks 28 bytes of kernel heap to unauthenticated attackers. One TCP write carrying mixed SMB1/SMB2 packets flips the handler table while work items are still queued. Full PoC with KASAN proof and wire-leaked heap bytes.","url":"https://blog.al4n4n.com/ZDI-CAN-33774-ksmbd-Protocol-Dispatch-Race-Condition/","mainEntityOfPage":"https://blog.al4n4n.com/ZDI-CAN-33774-ksmbd-Protocol-Dispatch-Race-Condition/","datePublished":"2026-10-25T06:30:00.000Z","dateModified":"2026-10-25T06:30:00.000Z","author":{"@type":"Person","name":"Al4n \"Dadb0d\" 4n","url":"https://blog.al4n4n.com/about/"},"image":"https://blog.al4n4n.com/ZDI-CAN-33774-ksmbd-Protocol-Dispatch-Race-Condition/og.png","keywords":"Vulnerability Analysis, Pre-Auth, Proof of Concept, Race Condition, Linux Kernel, KASAN, Kernel Exploitation, ksmbd, ZDI, SMB, Heap Info Leak, OOB Read","inLanguage":"en"}</script>

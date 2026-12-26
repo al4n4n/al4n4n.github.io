@@ -27,8 +27,7 @@
 <link rel="icon" href="/images/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192x192.png">
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&amp;family=Source+Code+Pro:wght@400;600&amp;display=swap">
+<link rel="preload" href="/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/style.css">
 <script src="/js/site.js" defer></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4c280a5d2f064d3290f81891059072fc"}'></script>
@@ -67,53 +66,28 @@
 <div class="posts">
 <article>
   <h2><a href="/CVE-2026-139968-Movable-Type-Data-API-Perl-Code-Injection/">One GET Request Ran My Perl Code in Movable Type, With the Data API Off for the Site</a></h2>
-  <p class="preview">CVE-2026-139968: Perl code injection in the Movable Type Listing Framework, CVSS 9.8. One GET request with no credentials runs code on 9.3.2, default settings.</p>
-  <p class="info"><a href="/categories/Web-Apps/">Web Apps</a><time datetime="2026-12-25T08:00:00.000Z">December 25, 2026</time></p>
+  <p class="preview">I installed Movable Type 9.3.2 with its web installer, and I changed no setting after that. Then I sent one GET request with no credentials. The answer had the output of id from the server: uid=33(www-data). The bug is CVE-2026-139968, in the Listing Framework of Movable Type… <a href="/CVE-2026-139968-Movable-Type-Data-API-Perl-Code-Injection/" aria-label="Read more: One GET Request Ran My Perl Code in Movable Type, With the Data API Off for the Site">Read more</a></p>
+  <p class="info"><a href="/categories/Web-Apps/">Web Apps</a><time datetime="2026-12-25T08:00:00.000Z">December 25, 2026</time><span>CVE-2026-139968</span></p>
 </article>
 <article>
   <h2><a href="/CVE-2026-142621-Grafana-SQL-Expressions-Race-Condition/">Two SQL Queries That Crash Grafana 13.4.0</a></h2>
-  <p class="preview">CVE-2026-142621: race condition in Grafana SQL expressions, CVSS 9.2. Two queries crash Grafana 13.4.0 with no credentials. Code execution was not reached.</p>
-  <p class="info"><a href="/categories/Web-Apps/">Web Apps</a><time datetime="2026-12-24T08:00:00.000Z">December 24, 2026</time></p>
+  <p class="preview">I put a date in a SQL query. Grafana used a part of that date as a memory address, and the server died. The address in the crash record is 0xf4240. That’s 1,000,000: the .001 in my date, in nanoseconds. A second query needs no such trick. It divides by zero in two places, and the… <a href="/CVE-2026-142621-Grafana-SQL-Expressions-Race-Condition/" aria-label="Read more: Two SQL Queries That Crash Grafana 13.4.0">Read more</a></p>
+  <p class="info"><a href="/categories/Web-Apps/">Web Apps</a><time datetime="2026-12-24T08:00:00.000Z">December 24, 2026</time><span>CVE-2026-142621</span></p>
 </article>
 <article>
   <h2><a href="/CVE-2026-151084-GitLab-ExifTool-Eval-Injection/">I Uploaded a JPEG to GitLab and It Ran My Perl Code</a></h2>
-  <p class="preview">CVE-2026-151084: eval injection in ExifTool 13.20 to 13.67, CVSS 9.8. One JPEG upload from a regular GitLab account runs Perl on the server as user git.</p>
-  <p class="info"><a href="/categories/Web-Apps/">Web Apps</a><time datetime="2026-12-22T08:00:00.000Z">December 22, 2026</time></p>
+  <p class="preview">I uploaded a photo to a GitLab server. GitLab removed the metadata, as it does for every JPEG. And while it did that, my photo ran a Perl program on the server. GitLab even handed me the result. I downloaded the photo again, and it started with the output of id. The log didn’t… <a href="/CVE-2026-151084-GitLab-ExifTool-Eval-Injection/" aria-label="Read more: I Uploaded a JPEG to GitLab and It Ran My Perl Code">Read more</a></p>
+  <p class="info"><a href="/categories/Web-Apps/">Web Apps</a><time datetime="2026-12-22T08:00:00.000Z">December 22, 2026</time><span>CVE-2026-151084</span></p>
 </article>
 <article>
   <h2><a href="/CVE-2026-143945-Nodejs-V8-JSON-Parser-Use-After-Free/">JSON.parse() Ran My Code in Node.js 26</a></h2>
-  <p class="preview">CVE-2026-143945: use-after-free in the V8 JSON parser of Node.js 26, CVSS 9.8. Four HTTP requests, no credentials, make Node.js run a command and return its output.</p>
-  <p class="info"><a href="/categories/Language-Runtimes/">Language Runtimes</a><time datetime="2026-12-19T08:00:00.000Z">December 19, 2026</time></p>
+  <p class="preview">I sent JSON to a Node.js 26 server. The server gave it to JSON.parse(), like many services do. Then it ran my command and sent me the output. There’s no login, and no eval in the server’s code. The bug is in V8’s own JSON parser: CVE-2026-143945, a use-after-free, CVSS 9.8. Two… <a href="/CVE-2026-143945-Nodejs-V8-JSON-Parser-Use-After-Free/" aria-label="Read more: JSON.parse() Ran My Code in Node.js 26">Read more</a></p>
+  <p class="info"><a href="/categories/Language-Runtimes/">Language Runtimes</a><time datetime="2026-12-19T08:00:00.000Z">December 19, 2026</time><span>CVE-2026-143945</span></p>
 </article>
 <article>
   <h2><a href="/CVE-2026-127507-Oracle-XML-DB-Pre-Auth-Out-of-Bounds-Write/">A Quote, a Colon and One NUL Byte Crash Oracle XML DB Before Login</a></h2>
-  <p class="preview">CVE-2026-127507: integer underflow in Oracle Database XML DB, CVSS 9.8, disclosed as pre-auth RCE. One header through the listener port crashes a server.</p>
-  <p class="info"><a href="/categories/Servers/">Servers</a><time datetime="2026-12-17T08:00:00.000Z">December 17, 2026</time></p>
-</article>
-<article>
-  <h2><a href="/CVE-2026-130526-ColdFusion-XSLT-Stylesheet-XXE/">ColdFusion Stylesheet XXE, From a Blind File Read to Code Execution</a></h2>
-  <p class="preview">CVE-2026-130526: Adobe ColdFusion XXE in the XSLT stylesheet parser, CVSS 10.0. Blind file read to code execution via Model-Glue 3 and RDS in a lab. PoC, rules.</p>
-  <p class="info"><a href="/categories/Web-Apps/">Web Apps</a><time datetime="2026-12-16T08:00:00.000Z">December 16, 2026</time></p>
-</article>
-<article>
-  <h2><a href="/CVE-2026-140097-Vite-Dev-Server-Virtual-Module-Code-Injection/">A Backtick in the URL Runs Commands in the Vite Dev Server</a></h2>
-  <p class="preview">CVE-2026-140097: Vite dev server code injection through an unescaped virtual module id, CVSS 9.1. One unauthenticated GET runs id on 7.3.7. PoC, pcap, rules.</p>
-  <p class="info"><a href="/categories/Libraries-and-Dev-Tools/">Libraries and Dev Tools</a><time datetime="2026-12-14T08:00:00.000Z">December 14, 2026</time></p>
-</article>
-<article>
-  <h2><a href="/CVE-2026-120506-orjson-NumPy-Float64-Heap-Buffer-Overflow/">orjson Budgets 24 Bytes for a Float That Costs 25</a></h2>
-  <p class="preview">CVE-2026-120506: heap overflow in orjson 3.12.0 and 3.13.0 on NumPy float64 arrays. One HTTP request kills a FastAPI worker, another leaks a heap address.</p>
-  <p class="info"><a href="/categories/Libraries-and-Dev-Tools/">Libraries and Dev Tools</a><time datetime="2026-12-13T08:00:00.000Z">December 13, 2026</time></p>
-</article>
-<article>
-  <h2><a href="/CVE-2026-97631-EDK-II-PXE-ICMP-Error-Overflow-Pre-Boot-RCE/">Two ICMP Errors Run Code in EDK II Firmware Before the OS Loads</a></h2>
-  <p class="preview">CVE-2026-97631: EDK II PXE driver ICMP error overflow, CVSS 9.5. Two packets run code in OVMF&#39;s DXE phase before the OS loads. Lab, PoC, pcap and rules.</p>
-  <p class="info"><a href="/categories/Kernel-and-Firmware/">Kernel and Firmware</a><time datetime="2026-12-06T08:00:00.000Z">December 6, 2026</time></p>
-</article>
-<article>
-  <h2><a href="/CVE-2026-136716-Drupal-Installer-Site-Takeover/">Drupal&#39;s Installer Logs an Anonymous Visitor In as User 1</a></h2>
-  <p class="preview">CVE-2026-136716: Drupal core installer access bypass, CVSS 9.8. One anonymous GET to install.php on an unfinished install returns a session as user 1.</p>
-  <p class="info"><a href="/categories/Web-Apps/">Web Apps</a><time datetime="2026-12-03T08:00:00.000Z">December 3, 2026</time></p>
+  <p class="preview">The first time the bug fired, nothing happened. I sent Oracle a request with a broken Authorization header, and it answered HTTP/1.1 401 Unauthorized, the same answer it had given to the well-formed one a moment before. The alert log stayed empty. Somewhere in the server’s memory… <a href="/CVE-2026-127507-Oracle-XML-DB-Pre-Auth-Out-of-Bounds-Write/" aria-label="Read more: A Quote, a Colon and One NUL Byte Crash Oracle XML DB Before Login">Read more</a></p>
+  <p class="info"><a href="/categories/Servers/">Servers</a><time datetime="2026-12-17T08:00:00.000Z">December 17, 2026</time><span>CVE-2026-127507</span></p>
 </article>
 </div>
 
