@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linux ksmbd Authenticated RCE Through an SMB Direct Integer Underflow (CVE-2026-99388, ZDI-CAN-33549) | Al4n4n&#39;s Blog</title>
+<script>
+{
+  // Set the theme before the page shows: the choice of the reader, or the setting of the system.
+  let choice;
+  try { choice = localStorage.getItem('theme'); } catch {}
+  document.documentElement.dataset.theme = choice || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+}
+</script>
+<link rel="canonical" href="https://blog.al4n4n.com/ZDI-CAN-33549-ksmbd-SMB-Direct-Integer-Underflow/">
+<meta name="description" content="CVE-2026-99388 (ZDI-CAN-33549): an integer underflow in the SMB Direct code of ksmbd, the SMB server in the Linux kernel. In my lab, KASAN reported a write after an 8-byte kernel buffer. RCE not reach">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Linux ksmbd Authenticated RCE Through an SMB Direct Integer Underflow (CVE-2026-99388, ZDI-CAN-33549)">
+<meta property="og:url" content="https://blog.al4n4n.com/ZDI-CAN-33549-ksmbd-SMB-Direct-Integer-Underflow/">
+<meta property="og:site_name" content="Al4n4n&#39;s Blog">
+<meta property="og:description" content="CVE-2026-99388 (ZDI-CAN-33549): an integer underflow in the SMB Direct code of ksmbd, the SMB server in the Linux kernel. In my lab, KASAN reported a write after an 8-byte kernel buffer. RCE not reach">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://blog.al4n4n.com/ZDI-CAN-33549-ksmbd-SMB-Direct-Integer-Underflow/og.png">
+<meta property="article:published_time" content="2026-10-25T05:00:00.000Z">
+<meta property="article:modified_time" content="2026-10-25T05:00:00.000Z">
+<meta property="article:author" content="Al4n &quot;Dadb0d&quot; 4n">
+<meta property="article:tag" content="CVE">
+<meta property="article:tag" content="Heap Overflow">
+<meta property="article:tag" content="Integer Underflow">
+<meta property="article:tag" content="Kernel Exploitation">
+<meta property="article:tag" content="Linux Kernel">
+<meta property="article:tag" content="OOB Write">
+<meta property="article:tag" content="Proof of Concept">
+<meta property="article:tag" content="RDMA">
+<meta property="article:tag" content="SMB Direct">
+<meta property="article:tag" content="Vulnerability Analysis">
+<meta property="article:tag" content="ZDI">
+<meta property="article:tag" content="ksmbd">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://blog.al4n4n.com/ZDI-CAN-33549-ksmbd-SMB-Direct-Integer-Underflow/og.png">
+<link rel="icon" href="/images/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192x192.png">
+<link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+<link rel="preload" href="/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/style.css">
+<script src="/js/site.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Linux ksmbd Authenticated RCE Through an SMB Direct Integer Underflow (CVE-2026-99388, ZDI-CAN-33549)","description":"CVE-2026-99388 (ZDI-CAN-33549): an integer underflow in the SMB Direct code of ksmbd, the SMB server in the Linux kernel. In my lab, KASAN reported a write after an 8-byte kernel buffer. RCE not reached.","url":"https://blog.al4n4n.com/ZDI-CAN-33549-ksmbd-SMB-Direct-Integer-Underflow/","mainEntityOfPage":"https://blog.al4n4n.com/ZDI-CAN-33549-ksmbd-SMB-Direct-Integer-Underflow/","datePublished":"2026-10-25T05:00:00.000Z","dateModified":"2026-10-25T05:00:00.000Z","author":{"@type":"Person","name":"Al4n \"Dadb0d\" 4n","url":"https://blog.al4n4n.com/about/"},"image":"https://blog.al4n4n.com/ZDI-CAN-33549-ksmbd-SMB-Direct-Integer-Underflow/og.png","keywords":"Vulnerability Analysis, CVE, Proof of Concept, Heap Overflow, Integer Underflow, Linux Kernel, ksmbd, Kernel Exploitation, ZDI, SMB Direct, RDMA, OOB Write","inLanguage":"en"}</script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4c280a5d2f064d3290f81891059072fc"}'></script>
+
+<meta name="generator" content="Hexo 8.1.1"><link rel="alternate" href="/atom.xml" title="Al4n4n's Blog" type="application/atom+xml">
+</head>
+<body>
+<header class="side">
+<div class="stay">
+  <a class="name" href="/"><img src="/images/logo.png" alt="" width="56" height="56">Al4n4n</a>
+  <p class="intro">I reproduce public security bugs, explain why they happen, and share a PoC that runs.</p>
+  <div class="tools">
+    <button type="button" data-open="search" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/></svg><span>Search</span><kbd>/</kbd></button>
+    <button type="button" class="theme" aria-label="Change between light and dark" title="Change between light and dark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/></svg></button>
+  </div>
+  <nav aria-label="Main">
+    <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Posts</a>
+    <a href="/categories/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.500V4h8.500l7.500 7.500-8.500 8.500z"/><circle cx="8.300" cy="8.300" r=".8" fill="currentColor"/></svg>Topics</a>
+    <a href="/about/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.200" r="3.700"/><path d="M4.800 20a7.200 7.200 0 0 1 14.400 0"/></svg>About</a>
+    <a target="_blank" rel="noopener" href="https://github.com/al4n4n/achilles-heel"><svg viewBox="0 0 24 24" aria-hidden="true" class="solid"><path d="M12 1.800a10.400 10.400 0 0 0-3.300 20.300c.5.1.7-.2.7-.5v-1.800c-2.900.6-3.500-1.400-3.500-1.400-.5-1.200-1.200-1.500-1.200-1.500-.9-.6.1-.6.1-.6 1 .1 1.600 1.100 1.600 1.100.9 1.600 2.400 1.100 3 .9.1-.7.4-1.100.7-1.400-2.300-.3-4.800-1.200-4.800-5.200 0-1.100.4-2.100 1.100-2.800-.1-.3-.5-1.300.1-2.800 0 0 .9-.3 2.900 1.100a10 10 0 0 1 5.200 0c2-1.400 2.900-1.100 2.900-1.100.6 1.500.2 2.500.1 2.800.7.7 1.100 1.700 1.100 2.800 0 4-2.500 4.900-4.800 5.200.4.3.7 1 .7 1.900v2.800c0 .3.2.6.7.5A10.400 10.400 0 0 0 12 1.800Z"/></svg>GitHub</a>
+    <a href="/atom.xml"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a8 8 0 0 1 8 8M5 4.500A14.500 14.500 0 0 1 19.500 19"/><circle cx="6.200" cy="17.800" r="1" fill="currentColor"/></svg>RSS</a>
+  </nav>
+  <nav class="contents" aria-label="On this page"><p>On this page</p><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#what-the-sources-say-and-what-i-tested"><span class="toc-text">What the sources say, and what I tested</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#the-public-sources"><span class="toc-text">The public sources</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#what-i-did"><span class="toc-text">What I did</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#what-the-repo-has-and-what-it-does-not-have"><span class="toc-text">What the repo has, and what it does not have</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#how-ksmbd-gets-file-data-with-smb-direct"><span class="toc-text">How ksmbd gets file data with SMB Direct</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#smb-and-ksmbd"><span class="toc-text">SMB and ksmbd</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#rdma-and-smb-direct"><span class="toc-text">RDMA and SMB Direct</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#a-descriptor"><span class="toc-text">A descriptor</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#a-write-request-with-a-direct-transfer"><span class="toc-text">A WRITE request with a direct transfer</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#the-path-in-the-kernel"><span class="toc-text">The path in the kernel</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#the-vulnerable-code"><span class="toc-text">The vulnerable code</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#the-function-and-its-parameters"><span class="toc-text">The function and its parameters</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#the-first-loop"><span class="toc-text">The first loop</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#the-calculation-for-my-request"><span class="toc-text">The calculation for my request</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#the-second-loop"><span class="toc-text">The second loop</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#the-checks-before-the-function"><span class="toc-text">The checks before the function</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#the-trigger"><span class="toc-text">The trigger</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#what-the-poc-sends"><span class="toc-text">What the PoC sends</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#the-conditions"><span class="toc-text">The conditions</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#my-lab"><span class="toc-text">My lab</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#what-happens-in-the-kernel"><span class="toc-text">What happens in the kernel</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#the-proof"><span class="toc-text">The proof</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#the-output-of-the-poc"><span class="toc-text">The output of the PoC</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#the-report-of-kasan"><span class="toc-text">The report of KASAN</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#the-general-protection-fault"><span class="toc-text">The general protection fault</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#the-negative-control"><span class="toc-text">The negative control</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#what-this-work-shows-and-its-limits"><span class="toc-text">What this work shows, and its limits</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#the-impact"><span class="toc-text">The impact</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#detection"><span class="toc-text">Detection</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#the-network-rule"><span class="toc-text">The network rule</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#the-host-rule"><span class="toc-text">The host rule</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#the-fix"><span class="toc-text">The fix</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#versions-and-what-you-must-do"><span class="toc-text">Versions, and what you must do</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#advisory-and-fix"><span class="toc-text">Advisory and fix</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#reproduce-it"><span class="toc-text">Reproduce it</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#references"><span class="toc-text">References</span></a></li></ol></nav>
+</div>
+</header>
+
+<main>
+<article class="text">
+<h1>Linux ksmbd Authenticated RCE Through an SMB Direct Integer Underflow</h1>
+<p class="info"><time datetime="2026-10-25T05:00:00.000Z">October 24, 2026</time><a href="/categories/Kernel-and-Firmware/">Kernel and Firmware</a><span>CVE-2026-99388</span><span>ZDI-CAN-33549</span></p>
+<p>I logged in to a Linux file server in my lab. I sent a write request with length values that did not agree. The kernel made an 8-byte buffer for the file data. The kernel tried to copy my data directly after the end of this buffer, and a memory checker in the kernel reported it. Later, a kernel thread failed at an address with the byte value of my data.</p>
+<p>This post is about CVE-2026-99388. ZDI, a program that buys vulnerability reports, calls it ZDI-CAN-33549. The bug is in ksmbd, the Linux kernel server for SMB, the file share protocol of Windows. It is in the code for SMB Direct, which moves file data with RDMA. An RDMA device reads and writes the memory of a remote computer directly. The bug is an integer underflow: the kernel subtracts 8 from a counter of 0 and gets a very large number.</p>
+<p>ZDI rates the bug as remote code execution. On a test kernel, I showed this report and this failure. I did not try to run code, and I did not test a standard kernel.</p>
+<p>The server must run ksmbd with SMB Direct on an RDMA device. The attacker needs a login and an open file on a share, a folder that the server gives to clients. My PoC used a password and a share with write access. The CVE record says that a read request also reaches the bug, thus a read-only share is not a protection.</p>
+<p>The first fixed versions are Linux 7.4, 7.3.2, 6.18.61, 6.12.117, 6.6.163, 6.1.193 and 5.15.226. Install the newest kernel of a series that still gets updates, or the fixed package of your distribution.</p>
+<p>The PoC, the lab scripts and detection rules (patterns that find an attack) are in the repo: <a target="_blank" rel="noopener" href="https://github.com/al4n4n/achilles-heel/tree/main/ZDI-CAN-33549">al4n4n&#x2F;achilles-heel&#x2F;ZDI-CAN-33549</a>.</p>
+<span id="more"></span><dl class="summary"><div><dt>Effect</dt><dd>A client that logged in to the file server can make the Linux kernel write data of the client outside a kernel buffer. The CVE record says that a read request sends kernel memory to the client. Thus a server with only read-only shares is also vulnerable. The server must run ksmbd, the SMB file server in the kernel, with SMB Direct, which uses RDMA network devices. The client needs an open file on a share, a folder that the server gives to clients. In my test, the kernel had the memory checker KASAN. KASAN reported the first copy after the buffer and stopped it. Later, a kernel thread failed at an address that had the value of my data. ZDI, the Zero Day Initiative, rates the bug as remote code execution. I did not try to run code, and I did not test a standard kernel.</dd></div><div><dt>Affected</dt><dd>From the CVE record: Linux 6.6 and later, before the fixed versions. Also 5.15.145 to 5.15.225, 6.1.52 to 6.1.192, 6.4 from 6.4.15, and 6.5 from 6.5.2. The kernel must run ksmbd with SMB Direct</dd></div><div><dt>Fixed</dt><dd>Linux 7.4, 7.3.2, 6.18.61, 6.12.117, 6.6.163, 6.1.193 and 5.15.226 are the first fixed versions (commit <a target="_blank" rel="noopener" href="https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=7193241a49c958782ba4b8df06da3734d1e317d2">7193241a49c9</a>). Install the newest version of a series that still gets updates. The series 5.15 is at its end of life</dd></div><div><dt>PoC</dt><dd><a target="_blank" rel="noopener" href="https://github.com/al4n4n/achilles-heel/tree/main/ZDI-CAN-33549">Code and lab on GitHub</a></dd></div></dl>
+
+<p>Two sources give a score for this bug, and the scores are different. The advisory of ZDI gives a CVSS score of 9.0. An advisory is a public notice about a vulnerability. The CVE record of the Linux kernel project gives 8.8. CVSS is a standard score from 0 to 10 for the severity of a vulnerability. The section “The public sources” compares the two scores.</p>
+<p>ZDI uses two numbers for this bug. ZDI-CAN-33549 is the number that ZDI gave to the report before the publication. ZDI-26-998 is the number of the public advisory. The advisory shows these two numbers and the CVE number together.</p>
+<p>The ZDI advisory credits HYEONTAE LEE for this bug. The Hacker News, a news site, says that the reports of ZDI credit TrendAI, a scanner of Trend Micro, as the finder. This post uses the credit of the advisory. Stefan Metzmacher wrote the fix, and Namjae Jeon committed it. I did not find this bug.</p>
+<p>The first comment of the PoC file <code>poc/s3rig.c</code> says that I adapted this program from the PoC of HYEONTAE LEE. That PoC is public: the report of ZDI on a public mail list of the kernel developers, of 2026-10-21, contains it. This post has no link to it. The first version of this post has the date 2026-10-24.</p>
+<p><strong>Correction, 2026-12-29.</strong> I compared the first version of this post with the source code of Linux 7.3-rc3, with the repo and with the public sources. Linux 7.3-rc3 is the test version of the kernel that I built for my lab. The list of the wrong statements uses these names, and the sections after the list explain them in detail:</p>
+<ul>
+<li>The <strong>buffer</strong> is the kernel memory of 8 bytes for the file data of my request.</li>
+<li>A <strong>transfer</strong> is one copy operation in which the server reads data from the memory of the client. My request causes two transfers.</li>
+<li>The <strong>function with the bug</strong> is <code>smbdirect_connection_rdma_xmit()</code>. It starts the transfers.</li>
+<li>The <strong>counter</strong> is the variable of this function for the number of buffer bytes that are still free.</li>
+<li><strong>KASAN</strong> is the memory checker of my test kernel. The <strong>KASAN report</strong> is the text that KASAN wrote into the kernel log.</li>
+<li><strong>soft-RoCE</strong> is the software RDMA device of my lab.</li>
+<li>The <strong>network rule</strong> is the detection rule of the repo for network data.</li>
+<li><code>check.py</code> and <code>setup.sh</code> are scripts of the repo.</li>
+</ul>
+<p>These statements of the first version were wrong:</p>
+<ul>
+<li>It said that the second transfer starts at the start of the buffer, and that 8184 of its 8192 bytes go outside the buffer. In the source code, the second transfer starts directly after the first 8 bytes. Thus all 8192 bytes of the second transfer are outside the buffer. The KASAN report shows the same start address.</li>
+<li>It showed a code block with one loop as the code of the function with the bug. That block was not the code of Linux. This version shows the code of Linux 7.3-rc3 with line numbers. The function has four loops, and two of them are important.</li>
+<li>It gave the value of the counter after the subtraction as <code>0xFFFFFFFFFFFFFFFF</code> in its first paragraph, and as <code>SIZE_MAX</code> in more than one place. <code>SIZE_MAX</code> is the name of the same value in the C language. The correct value is <code>0xFFFFFFFFFFFFFFF8</code>, which is the result of 0 - 8 in a counter of 64 bits with no sign.</li>
+<li>It called the bug an off-by-one. The bug is an integer underflow.</li>
+<li>It said that the kernel does one copy of 8192 bytes. The soft-RoCE driver copies the data of one network packet at a time, and the KASAN report names a size of 1024 bytes.</li>
+<li>It said that the kernel wrote 1024 bytes after the buffer, and its description said that KASAN proves a write of 8 KB. The KASAN report shows that the kernel tried one copy of 1024 bytes. On a KASAN kernel, the copy function does not copy when KASAN prints a report.</li>
+<li>It said that Linux 7.3-rc3 is the last vulnerable version. The CVE record lists the versions up to 7.3.1 as affected.</li>
+<li>Its list of the affected versions did not have the series 6.4 from 6.4.15 and the series 6.5 from 6.5.2. The CVE record lists them.</li>
+<li>It said that I built the PoC with no other program as its base. The PoC file says that I adapted it from the PoC of HYEONTAE LEE.</li>
+<li>It said that a login is sufficient for the attack. The attack request also needs a connection to a share and an open file.</li>
+<li>It said that a crash of ksmbd stops the full machine, and that the bug crashed my test kernel. The kernel log shows the failure of one kernel thread. I have no record of the state of the machine after this failure.</li>
+<li>It gave a heap corruption that the attacker controls as proven, and it described the next steps of an exploit. An exploit is a program that uses a bug to get control. The kernel log shows 8 bytes with the value of the PoC data in two CPU registers. I did not examine a path to code execution, and this version has no such description.</li>
+<li>It said that the kernel followed a pointer into memory that I control. The address in the kernel log is the value of my data, and this value is not a valid address.</li>
+<li>It said that the kernel goes through the free list of the allocator when the thread fails. The function in which the thread fails is a part of KASAN, and its list contains objects that the kernel freed and that KASAN keeps.</li>
+<li>It said that the thread fails in KASAN code only because the write changed the data of KASAN first. No source and no log line show which data the write changed first. The section “The general protection fault” gives my conclusion about this failure, with its reasons.</li>
+<li>It said that the lab uses the same path as RDMA hardware. I did not test RDMA hardware, and the packets of my lab did not go to a network.</li>
+<li>It gave a CVSS vector and named no source for it. A vector is the list of values behind a CVSS score. The vector is in the ZDI advisory, and the CVE record gives a different vector.</li>
+<li>It said that <code>check.py</code> shows if a target is vulnerable. <code>check.py</code> does not test the bug.</li>
+<li>It said that <code>setup.sh</code> does the full lab setup, and that the repo has the kernel configuration. <code>setup.sh</code> does not build the kernel or the virtual machine. The repo has no kernel configuration file.</li>
+<li>It said that the network rule finds the attack request, and that the rule works best on soft-RoCE. No test supports these statements. The section “Detection” explains why I expect no alert from this rule.</li>
+<li>It gave “Patched version safe” as confirmed. The test showed only that my PoC caused no report on my own kernel build without the line with the bug.</li>
+<li>It named types of products that use SMB Direct, and it said that many sites have default accounts or test accounts. It gave no source, and this version does not make these statements.</li>
+</ul>
+<h2 id="what-the-sources-say-and-what-i-tested"><a href="#what-the-sources-say-and-what-i-tested" class="headerlink" title="What the sources say, and what I tested"></a>What the sources say, and what I tested</h2><h3 id="the-public-sources"><a href="#the-public-sources" class="headerlink" title="The public sources"></a>The public sources</h3><p>Four public sources describe this bug. They use names that the sections below explain in detail. These short definitions are sufficient here:</p>
+<ul>
+<li><strong>ksmbd</strong> is the SMB file server in the Linux kernel.</li>
+<li>An <strong>RDMA transfer</strong> is a copy operation in which the network device of the server reads or writes memory of the client directly.</li>
+<li>The <strong>local buffer</strong> is the memory of the server for the file data of one request.</li>
+<li>A <strong>descriptor</strong> is a record in the request of the client. It names a memory area of the client and a length.</li>
+</ul>
+<p><strong>The ZDI advisory</strong> is <a target="_blank" rel="noopener" href="https://www.zerodayinitiative.com/advisories/ZDI-26-998/">ZDI-26-998</a>, with the date 2026-11-13. It says these things, in my words:</p>
+<ul>
+<li>A remote attacker can run code in the kernel.</li>
+<li>The configuration of the server decides if the attacker needs a login. The advisory names no setting.</li>
+<li>Only a system with SMB Direct is vulnerable.</li>
+<li>The bug is in the function <code>smbdirect_connection_rdma_xmit</code>. The function does not examine data of the client correctly, and an integer underflow occurs before a write to memory.</li>
+<li>The score is 9.0, with the vector <code>AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:H/A:H</code>.</li>
+</ul>
+<p><strong>The CVE record</strong> is <a target="_blank" rel="noopener" href="https://www.cve.org/CVERecord?id=CVE-2026-99388">CVE-2026-99388</a>, with the date 2026-11-19. The Linux kernel project wrote it. It says these things, in my words:</p>
+<ul>
+<li>The function goes through the descriptors of the client, and it keeps a counter for the rest of the local buffer.</li>
+<li>When a descriptor is longer than the rest of the local buffer, the function decreases the length of this descriptor. It also sets the counter to zero.</li>
+<li>Then the usual code subtracts the new length from the counter, and the counter goes below zero.</li>
+<li>If one more descriptor comes after this one, the function uses the wrong counter. The RDMA transfer then contains memory after the local buffer.</li>
+<li>With an SMB WRITE request, the kernel writes outside the local buffer. With an SMB READ request, the kernel reads outside the local buffer.</li>
+<li>The score is 8.8, with the vector <code>CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H</code>.</li>
+</ul>
+<p>A vector is the list of the values behind a score. In the two vectors, the attack comes through the network (<code>AV:N</code>), and it needs no action of a user (<code>UI:N</code>). The last three values are the impact on confidentiality (an attacker reads data), on integrity (an attacker changes data) and on availability (the service stops). The two vectors rate all three as high. Three values are different:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Value</th>
+<th>ZDI advisory</th>
+<th>CVE record</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AC</code>, the complexity of the attack</td>
+<td><code>H</code></td>
+<td><code>L</code></td>
+<td><code>H</code>: the attack needs conditions that the attacker does not control. <code>L</code>: it needs no such condition.</td>
+</tr>
+<tr>
+<td><code>PR</code>, the necessary rights</td>
+<td><code>N</code></td>
+<td><code>L</code></td>
+<td><code>N</code>: no account. <code>L</code>: an account with the rights of a usual user.</td>
+</tr>
+<tr>
+<td><code>S</code>, the scope</td>
+<td><code>C</code></td>
+<td><code>U</code></td>
+<td><code>C</code>: the impact goes to more than the attacked component. <code>U</code>: it stays in the attacked component.</td>
+</tr>
+</tbody></table></div>
+<p>For <code>PR</code>, each source gives its reason. The ZDI advisory says that the configuration of the server decides if a login is necessary, and it names no setting. The CVE record says that ksmbd refuses a READ request or a WRITE request that has no valid session. It also says that the request needs a connection to a share and an open file.</p>
+<p>The CVE record also gives a reason for its other two values. For <code>AC:L</code>, it says that the client selects the lengths and opens the connection and the file itself. It also says that a small overflow fits the credits of the connection. Credits are the units with which a connection limits its transfer work.</p>
+<p>For <code>S:U</code>, it says that the transfer stays in the kernel of the server, and that this kernel also owns the changed memory. The ZDI advisory gives no reason for <code>AC:H</code> and for <code>S:C</code>. Thus I cannot say why the two sources are different in these two values.</p>
+<p>My PoC logs in with a user name and a password. A test with a login does not show if a login is necessary. Thus my test does not decide between the two sources. I did not test a server that gives a session to a client with no password.</p>
+<p><strong>The fix commit</strong> is <a target="_blank" rel="noopener" href="https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=7193241a49c958782ba4b8df06da3734d1e317d2">7193241</a>, with the title “smb: smbdirect: fix buffer length underflow in RDMA transfers”. The CVE record has the same title and the same text as this commit. The commit names the address of ZDI as the reporter, with the number ZDI-CAN-33549. The ZDI advisory and the CVE record link to this commit. Thus the CVE number, the two ZDI numbers and this commit belong to the same bug.</p>
+<p><strong>The Hacker News</strong> <a target="_blank" rel="noopener" href="https://thehackernews.com/2026/10/two-cvss-90-linux-ksmbd-rce-flaws.html">reported on 2026-10-22</a> that ZDI sent its report to public mail lists of the kernel developers. At that time, the kernel had no fix. The Hacker News says that ZDI rates the bug as remote code execution with the score 9.0. It names three conditions: a network device for RDMA, an SMB share with write access, and a client that uses SMB Direct.</p>
+<h3 id="what-i-did"><a href="#what-i-did" class="headerlink" title="What I did"></a>What I did</h3><p>I did these steps:</p>
+<ol>
+<li>I built Linux 7.3-rc3 from its source code, with ksmbd, with SMB Direct and with the memory checker KASAN. I started this kernel in a virtual machine.</li>
+<li>In the virtual machine, I made a software RDMA device, an SMB share and an SMB user.</li>
+<li>I ran the PoC in the same virtual machine. The PoC logged in and sent one correct write request. This request shows that a correct transfer operates in the lab. Then the PoC sent the write request of the attack.</li>
+<li>I read the kernel log. KASAN reported that the kernel tried to write 1024 bytes directly after a buffer of 8 bytes. The number 1024 is the data of one network packet, and the section “The report of KASAN” explains it.</li>
+<li>Later, the kernel log showed a general protection fault, which is an error of the CPU for an address that is not valid. The address had the value of my data.</li>
+<li>I did a negative control. A negative control is the same test on a target without the bug. I removed the line <code>buf_len = 0;</code> from the source code, as the public fix does, and I built the kernel again. I ran the same PoC, and the kernel log showed no report.</li>
+</ol>
+<p>The first version of this post has the date 2026-10-24. No file records the dates of the runs.</p>
+<h3 id="what-the-repo-has-and-what-it-does-not-have"><a href="#what-the-repo-has-and-what-it-does-not-have" class="headerlink" title="What the repo has, and what it does not have"></a>What the repo has, and what it does not have</h3><p>The repo has the source code of the PoC, scripts for the lab and for the test, one check script and two detection rules. The repo does not have these things:</p>
+<ul>
+<li>a file with the kernel log</li>
+<li>a file with the output of the PoC</li>
+<li>a capture of the network data</li>
+<li>the kernel configuration file, the image of the virtual machine, or the command that starts it</li>
+</ul>
+<p>Thus the output in this post comes from the first version of this post and from the README of the repo. You cannot compare it with an original log file. I call such an output <strong>my record</strong>, and the claims table has a level of its own for it.</p>
+<p>For this reason, I compared the main facts of the KASAN report with the source code of Linux 7.3-rc3. I did not compare each line of the report. The main facts and the source code agree, and the section “The proof” shows this comparison. The report also agrees with the text of the CVE record: the kernel uses memory after the local buffer in an RDMA transfer.</p>
+<h2 id="how-ksmbd-gets-file-data-with-smb-direct"><a href="#how-ksmbd-gets-file-data-with-smb-direct" class="headerlink" title="How ksmbd gets file data with SMB Direct"></a>How ksmbd gets file data with SMB Direct</h2><h3 id="smb-and-ksmbd"><a href="#smb-and-ksmbd" class="headerlink" title="SMB and ksmbd"></a>SMB and ksmbd</h3><p>SMB is the file share protocol of Windows. A client opens files on a server through the network. The current versions of the protocol have the names SMB2 and SMB3. The kernel source uses the name SMB2 for the messages of the two versions, and this post does the same.</p>
+<p>ksmbd is an SMB server that is a part of the Linux kernel. Thus a memory error in ksmbd is a memory error of the kernel. The kernel has all rights on the machine, and it has no protection from its own code.</p>
+<p>A client sends these SMB2 messages before it can write to a file:</p>
+<ol>
+<li><strong>NEGOTIATE.</strong> The client and the server select the protocol version.</li>
+<li><strong>SESSION_SETUP.</strong> The client logs in, and the server gives it a session number.</li>
+<li><strong>TREE_CONNECT.</strong> The client connects to one share, and the server gives it a number for this connection.</li>
+<li><strong>CREATE.</strong> The client opens a file, and the server gives it a file handle.</li>
+<li><strong>WRITE.</strong> The client sends data for the file.</li>
+</ol>
+<h3 id="rdma-and-smb-direct"><a href="#rdma-and-smb-direct" class="headerlink" title="RDMA and SMB Direct"></a>RDMA and SMB Direct</h3><p>RDMA is the short name for remote direct memory access. It is a group of network technologies. With RDMA, the network device of one computer reads or writes the memory of a program on a different computer directly.</p>
+<p>A program must permit this access first. It registers a memory area with its RDMA device, and the device gives it a key for this area. A remote computer that knows an address in the area, the key and a length can then ask for these bytes. The RDMA device of the program sends the bytes, and the program does nothing more.</p>
+<p>Three RDMA technologies are important for ksmbd. InfiniBand is a network type of its own, with its own cables and switches. RoCE is RDMA on Ethernet. iWARP is RDMA on TCP connections.</p>
+<p>Linux also has soft-RoCE, a kernel driver with the name <code>rxe</code>. This driver does RoCE in software on a usual Ethernet device. Thus it needs no RDMA hardware. My lab used soft-RoCE.</p>
+<p>SMB Direct is SMB on RDMA. ksmbd accepts SMB Direct connections on two ports. Port 445 is for InfiniBand and RoCE devices, and port 5445 is for iWARP devices. These numbers are in <code>fs/smb/server/transport_rdma.c</code> of Linux 7.3-rc3, lines 23 to 24 and 393 to 409.</p>
+<h3 id="a-descriptor"><a href="#a-descriptor" class="headerlink" title="A descriptor"></a>A descriptor</h3><p>SMB Direct can move file data with a direct transfer. For a write, the server reads the file data from the memory of the client. I call one such read operation a <strong>transfer</strong>.</p>
+<p>The client must tell the server where the file data is. For this purpose, the client puts one or more descriptors into its request. One descriptor has 16 bytes:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Size</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>offset</code></td>
+<td>8 bytes</td>
+<td>The address of the data in the memory area of the client</td>
+</tr>
+<tr>
+<td><code>token</code></td>
+<td>4 bytes</td>
+<td>The key of the memory area</td>
+</tr>
+<tr>
+<td><code>length</code></td>
+<td>4 bytes</td>
+<td>The number of bytes</td>
+</tr>
+</tbody></table></div>
+<p>The sizes are 8 + 4 + 4 &#x3D; 16 bytes. In the kernel, the name of this structure is <code>smbdirect_buffer_descriptor_v1</code>. The server makes one transfer for each descriptor.</p>
+<h3 id="a-write-request-with-a-direct-transfer"><a href="#a-write-request-with-a-direct-transfer" class="headerlink" title="A WRITE request with a direct transfer"></a>A WRITE request with a direct transfer</h3><p>A usual SMB2 WRITE request contains the file data. A WRITE request with a direct transfer contains no file data. The kernel source reads these fields of such a request:</p>
+<ul>
+<li><strong><code>Channel</code></strong> says that the request uses a direct transfer. The PoC sends the value 1, which has the name <code>SMB2_CHANNEL_RDMA_V1</code>.</li>
+<li><strong><code>RemainingBytes</code></strong> is the number of bytes of file data that the server must get through RDMA.</li>
+<li><strong><code>WriteChannelInfoOffset</code></strong> and <strong><code>WriteChannelInfoLength</code></strong> give the position and the size of the descriptor list in the request.</li>
+<li><strong><code>Length</code></strong> and <strong><code>DataOffset</code></strong> are 0, because the request contains no file data.</li>
+</ul>
+<p>The server then does three steps. It allocates a buffer with a size of <code>RemainingBytes</code> bytes. It makes the transfers, which put the data of the client into this buffer. Then it writes the content of the buffer to the file. This buffer is the local buffer of the CVE record, and I call it <strong>the buffer</strong>.</p>
+<p>The client selects <code>RemainingBytes</code> and each <code>length</code> value. Thus the server must make sure that all the transfers together stay in the buffer. The bug is in the code that does this.</p>
+<h3 id="the-path-in-the-kernel"><a href="#the-path-in-the-kernel" class="headerlink" title="The path in the kernel"></a>The path in the kernel</h3><p>In Linux 7.3-rc3, a WRITE request with a direct transfer goes through these functions:</p>
+<ol>
+<li><code>smb2_write()</code> in <code>fs/smb/server/smb2pdu.c</code>, line 9399, handles the WRITE request. Line 9472 copies <code>RemainingBytes</code> to the variable <code>length</code>.</li>
+<li><code>smb2_write_rdma()</code>, line 9338 of the same file, allocates the buffer in line 9349: <code>data_buf = kvzalloc(length, KSMBD_DEFAULT_GFP);</code>. The function <code>kvzalloc</code> allocates kernel memory and fills it with zeros. <code>KSMBD_DEFAULT_GFP</code> is a set of options for the allocator, and it is not important for this bug. Then <code>smb2_write_rdma()</code> calls <code>ksmbd_conn_rdma_read()</code> in line 9353.</li>
+<li><code>ksmbd_conn_rdma_read()</code> in <code>fs/smb/server/connection.c</code>, line 552, calls the function of the connection type. For SMB Direct, this function is <code>smb_direct_rdma_read()</code> in <code>fs/smb/server/transport_rdma.c</code>, line 270.</li>
+<li><code>smb_direct_rdma_read()</code> calls <code>smbdirect_connection_rdma_xmit()</code> in <code>fs/smb/smbdirect/rw.c</code>, line 108. This function has the bug. It starts the transfers.</li>
+<li>The RDMA driver does the transfers. In my lab, the driver is soft-RoCE. Its function <code>rxe_mr_copy()</code> copies the data of each packet from the client to the destination address.</li>
+</ol>
+<h2 id="the-vulnerable-code"><a href="#the-vulnerable-code" class="headerlink" title="The vulnerable code"></a>The vulnerable code</h2><p>The code of the function with the bug is from <code>fs/smb/smbdirect/rw.c</code> of Linux 7.3-rc3. One more code block, in the last part of this section, is from a different file, and the text names that file. My own comments start with <code>// &lt;--</code>.</p>
+<h3 id="the-function-and-its-parameters"><a href="#the-function-and-its-parameters" class="headerlink" title="The function and its parameters"></a>The function and its parameters</h3><p>Lines 108 to 112 are the start of the function:</p>
+<pre><code class="highlight c"><span class="type">int</span> <span class="title function_">smbdirect_connection_rdma_xmit</span><span class="params">(<span class="keyword">struct</span> smbdirect_socket *sc,</span>
+<span class="params">				   <span class="type">void</span> *buf, <span class="type">size_t</span> buf_len,</span>
+<span class="params">				   <span class="keyword">struct</span> smbdirect_buffer_descriptor_v1 *desc,</span>
+<span class="params">				   <span class="type">size_t</span> desc_len,</span>
+<span class="params">				   <span class="type">bool</span> is_read)</span></code></pre>
+
+<p>The parameters have this content for a WRITE request:</p>
+<ul>
+<li><code>sc</code> is the record of the kernel for the SMB Direct connection.</li>
+<li><code>buf</code> is the address of the buffer, and <code>buf_len</code> is its size. In my test, <code>buf_len</code> is 8.</li>
+<li><code>desc</code> is the descriptor list of the client, and <code>desc_len</code> is its size in bytes. In my test, the list has 2 descriptors, thus <code>desc_len</code> is 2 × 16 &#x3D; 32.</li>
+<li><code>is_read</code> gives the direction of the data. For a WRITE request of the client, the server reads the file data from the client. Thus ksmbd calls the function with the value <code>true</code> (<code>transport_rdma.c</code>, lines 270 to 280). For a READ request of the client, the value is <code>false</code>, and the server writes the file data to the memory of the client.</li>
+</ul>
+<p>The function uses <code>buf_len</code> as a counter. It starts with the size of the buffer, and the function subtracts the length of each descriptor from it. Thus <code>buf_len</code> must always be the number of buffer bytes that are still free. I call <code>buf_len</code> <strong>the counter</strong>.</p>
+<p>The type of the counter is <code>size_t</code>. On 64-bit Linux, <code>size_t</code> is an integer of 64 bits with no sign. It cannot contain a negative number.</p>
+<p>The function has four loops, and two of them are important here. The first loop counts how many descriptors the function can use. The second loop prepares one transfer for each of these descriptors. The other two loops come after these two. One of them connects the prepared transfers before the function starts them, and the last one frees the records of the transfers.</p>
+<h3 id="the-first-loop"><a href="#the-first-loop" class="headerlink" title="The first loop"></a>The first loop</h3><p>Lines 126 to 155:</p>
+<pre><code class="highlight c"><span class="keyword">if</span> (sc-&gt;status != SMBDIRECT_SOCKET_CONNECTED)
+	<span class="keyword">return</span> -ENOTCONN;
+
+<span class="keyword">if</span> (buf_len &gt; sp-&gt;max_read_write_size)
+	<span class="keyword">return</span> -EINVAL;
+
+<span class="comment">/* calculate needed credits */</span>
+credits_needed = <span class="number">0</span>;
+desc_buf = buf;
+<span class="keyword">for</span> (i = <span class="number">0</span>; i &lt; desc_len / <span class="keyword">sizeof</span>(*desc); i++) &#123;
+	<span class="keyword">if</span> (!buf_len)
+		<span class="keyword">break</span>;
+
+	desc_buf_len = le32_to_cpu(desc[i].length);
+	<span class="keyword">if</span> (!desc_buf_len)
+		<span class="keyword">return</span> -EINVAL;
+
+	<span class="keyword">if</span> (desc_buf_len &gt; buf_len) &#123;
+		desc_buf_len = buf_len;
+		desc[i].length = cpu_to_le32(desc_buf_len);
+		buf_len = <span class="number">0</span>;                              <span class="comment">// &lt;-- the bug</span>
+	&#125;
+
+	credits_needed += smbdirect_connection_calc_rw_credits(sc,
+							       desc_buf,
+							       desc_buf_len);
+	desc_buf += desc_buf_len;
+	buf_len -= desc_buf_len;                          <span class="comment">// &lt;-- 0 - 8 in my test</span>
+	desc_num++;
+&#125;</code></pre>
+
+<p>The two checks before the loop do not examine the descriptors. The first one needs an open connection. The second one compares the size of the buffer with a maximum. In my test, the size is 8, thus this check passes.</p>
+<p>The loop does one round for each descriptor. The number of rounds is <code>desc_len / sizeof(*desc)</code>, which is 32 &#x2F; 16 &#x3D; 2 in my test. One round does these steps:</p>
+<ol>
+<li>Lines 136 to 137: if the counter is 0, the buffer is full, and the loop stops.</li>
+<li>Lines 139 to 141: the round reads the length of the descriptor into <code>desc_buf_len</code>. The function <code>le32_to_cpu</code> only changes the byte order of the number. A length of 0 is an error.</li>
+<li>Lines 143 to 147: if the length is larger than the counter, the round decreases the length to the value of the counter. It writes the new length back into the descriptor. Then it sets the counter to 0.</li>
+<li>Lines 149 to 151: the round adds to <code>credits_needed</code>. After the loop, line 161 waits until the connection has this number of credits free. Credits are the units with which the connection limits its transfer work. The CVE record says that a small overflow fits the credits of the connection. I did not examine the credit system.</li>
+<li>Line 152: the round adds the length to <code>desc_buf</code>. <code>desc_buf</code> is the address in the buffer at which the data of the next descriptor starts. The first loop uses this address only to calculate the credits.</li>
+<li>Line 153: the round subtracts the length from the counter.</li>
+<li>Line 154: the round adds 1 to <code>desc_num</code>, the number of descriptors that the function can use.</li>
+</ol>
+<p>Step 3 and step 6 together are the bug. Step 3 sets the counter to 0, because the descriptor uses the full rest of the buffer. But step 6 subtracts the same length one more time. The result is 0 minus the length, which is below zero.</p>
+<p>A <code>size_t</code> cannot contain a number below zero. The C language defines the result for a type with no sign: the result is the value plus 2<sup>64</sup>. In my test, the length after step 3 is 8. Thus the counter becomes 2<sup>64</sup> - 8 &#x3D; 18,446,744,073,709,551,608, which is <code>0xFFFFFFFFFFFFFFF8</code> in hexadecimal.</p>
+<p>The function now calculates with a buffer that has almost 2<sup>64</sup> free bytes. The loop does not stop, because the list has one more descriptor and the counter is not 0.</p>
+<h3 id="the-calculation-for-my-request"><a href="#the-calculation-for-my-request" class="headerlink" title="The calculation for my request"></a>The calculation for my request</h3><p>My request has <code>RemainingBytes</code> 8, a first descriptor with the length 4096, and a second descriptor with the length 8192. This table shows the two rounds of the first loop:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Round</th>
+<th>Counter at the start</th>
+<th>Length in the descriptor</th>
+<th>Line 143: is the length larger than the counter?</th>
+<th>Length that the function uses</th>
+<th>Counter after line 153</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0</td>
+<td>8</td>
+<td>4096</td>
+<td>Yes</td>
+<td>8</td>
+<td>0 - 8 &#x3D; <code>0xFFFFFFFFFFFFFFF8</code></td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>0xFFFFFFFFFFFFFFF8</code></td>
+<td>8192</td>
+<td>No</td>
+<td>8192</td>
+<td><code>0xFFFFFFFFFFFFDFF8</code></td>
+</tr>
+</tbody></table></div>
+<p>In round 0, line 143 finds that 4096 is larger than 8. The round decreases the length to 8, sets the counter to 0, and then subtracts 8.</p>
+<p>In round 1, line 143 compares 8192 with <code>0xFFFFFFFFFFFFFFF8</code>. 8192 is smaller, thus the round does not decrease the length. The function accepts the full 8192 bytes for a buffer of 8 bytes. The last value comes from <code>0xFFFFFFFFFFFFFFF8</code> minus 8192, and 8192 is <code>0x2000</code>.</p>
+<p>After the loop, <code>desc_num</code> is 2. The first descriptor now has the length 8, because line 145 wrote it back. The second descriptor has its length of 8192.</p>
+<h3 id="the-second-loop"><a href="#the-second-loop" class="headerlink" title="The second loop"></a>The second loop</h3><p>Lines 165 to 219, with three cuts:</p>
+<pre><code class="highlight c"><span class="comment">/* build rdma_rw_ctx for each descriptor */</span>
+desc_buf = buf;
+<span class="keyword">for</span> (i = <span class="number">0</span>; i &lt; desc_num; i++) &#123;
+	<span class="type">size_t</span> page_count;
+
+	[...]
+
+	desc_buf_len = le32_to_cpu(desc[i].length);
+	page_count = smbdirect_get_buf_page_count(desc_buf, desc_buf_len);
+
+	[...]
+
+	ret = smbdirect_connection_rdma_get_sg_list(desc_buf,
+						    desc_buf_len,
+						    msg-&gt;sgt.sgl,
+						    msg-&gt;sgt.orig_nents);
+	<span class="keyword">if</span> (ret &lt; <span class="number">0</span>)
+		<span class="keyword">goto</span> free_table;
+
+	ret = rdma_rw_ctx_init(&amp;msg-&gt;rdma_ctx,
+			       sc-&gt;ib.qp,
+			       sc-&gt;ib.qp-&gt;port,
+			       msg-&gt;sgt.sgl,
+			       page_count,
+			       <span class="number">0</span>,
+			       le64_to_cpu(desc[i].offset),
+			       le32_to_cpu(desc[i].token),
+			       direction);
+	[...]
+
+	list_add_tail(&amp;msg-&gt;<span class="built_in">list</span>, &amp;msg_list);
+	desc_buf += desc_buf_len;                         <span class="comment">// &lt;-- the next transfer starts after this one</span>
+&#125;</code></pre>
+
+<p>The cuts hide these lines:</p>
+<ul>
+<li>The first cut, lines 170 to 175, allocates a record <code>msg</code> for one transfer. It stops the function if the kernel has no memory.</li>
+<li>The second cut, lines 180 to 194, fills this record and allocates a table for memory pages. It also stops only if the kernel has no memory.</li>
+<li>The third cut, lines 212 to 215, handles an error of <code>rdma_rw_ctx_init</code>.</li>
+</ul>
+<p>No line in the cuts examines a length.</p>
+<p>The second loop does one round for each descriptor that the first loop counted. In each round, <code>desc_buf</code> is the destination address of the transfer, and <code>desc_buf_len</code> is its length. The function <code>smbdirect_connection_rdma_get_sg_list</code> makes a list of the memory pages for this address range. The function <code>rdma_rw_ctx_init</code> prepares the transfer with this list and with the <code>offset</code> and the <code>token</code> of the client. Its last parameter, <code>direction</code>, is a value that line 115 makes from <code>is_read</code>.</p>
+<p>Lines 200 to 201 of <code>rw.c</code> stop the function if <code>smbdirect_connection_rdma_get_sg_list</code> gives an error. I did not examine when this function gives an error. In my run, it gave no error for transfer 1, because the KASAN report shows a copy of transfer 1.</p>
+<p>The second loop has no check of its own for the end of the buffer. It uses the lengths that the first loop accepted. Thus the error of the first loop decides the result.</p>
+<p>The last line of the round is important for the position of the write. It adds the length of this transfer to <code>desc_buf</code>. Thus each transfer starts directly after the transfer before it. This table shows the two transfers of my request:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Transfer</th>
+<th>Destination address</th>
+<th>Length</th>
+<th>Bytes of the destination</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0</td>
+<td><code>buf</code></td>
+<td>8</td>
+<td><code>buf</code> + 0 to <code>buf</code> + 7: the full buffer</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>buf</code> + 8</td>
+<td>8192</td>
+<td><code>buf</code> + 8 to <code>buf</code> + 8199: all after the buffer</td>
+</tr>
+</tbody></table></div>
+<p>The buffer has 8 bytes, and transfer 0 fills them. Transfer 1 starts at <code>buf</code> + 8, which is the first byte after the buffer. Thus the destination of all 8192 bytes of transfer 1 is memory that is not a part of the buffer.</p>
+<p>After the second loop, lines 221 to 229 connect the transfers. Lines 231 to 238 send them to the RDMA device and wait for the end of the last one.</p>
+<h3 id="the-checks-before-the-function"><a href="#the-checks-before-the-function" class="headerlink" title="The checks before the function"></a>The checks before the function</h3><p>A WRITE request with a direct transfer goes through these checks of <code>smb2_write()</code> before the function with the bug starts. The line numbers are from <code>fs/smb/server/smb2pdu.c</code> of Linux 7.3-rc3. No check stops my request, for these reasons:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Lines</th>
+<th>Check</th>
+<th>Why it does not stop the request</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>9451 to 9457</td>
+<td><code>Channel</code> has a value that ksmbd accepts</td>
+<td>ksmbd accepts the value for a direct transfer</td>
+</tr>
+<tr>
+<td>9467 to 9471</td>
+<td>The connection is an SMB Direct connection</td>
+<td>The PoC uses SMB Direct</td>
+</tr>
+<tr>
+<td>9475 to 9486</td>
+<td>The end of the write is below the maximum file size</td>
+<td>The write is at the start of the file</td>
+</tr>
+<tr>
+<td>9493 to 9498</td>
+<td><code>RemainingBytes</code> is not 0, <code>Length</code> and <code>DataOffset</code> are 0, and the descriptor list is in the request</td>
+<td>The request has these values</td>
+</tr>
+<tr>
+<td>9517</td>
+<td><code>check_rdma_desc()</code>, see below</td>
+<td>The sum of the lengths is not too small</td>
+</tr>
+<tr>
+<td>9520</td>
+<td><code>smb2_set_rdma_key()</code> examines the type of the channel and the size of the descriptor list. It refuses a list with no descriptor, and a list with a size that is not a multiple of 16 bytes.</td>
+<td>The type is correct, and the list has 32 bytes, which is 2 complete descriptors</td>
+</tr>
+<tr>
+<td>9528 to 9532</td>
+<td>The share connection permits a write</td>
+<td>The lab share permits it</td>
+</tr>
+<tr>
+<td>9534 to 9551</td>
+<td>The file handle is open, and it has the right to write data or the right to read attributes. The code accepts one of these two rights, and I do not know the reason for the second one. Line 9540 calls one more function for the open file, which I did not examine.</td>
+<td>The PoC asks for the rights to read and to write when it opens the file (<code>poc/s3rig.c</code>)</td>
+</tr>
+<tr>
+<td>9561 to 9566</td>
+<td><code>RemainingBytes</code> is not larger than the maximum write size</td>
+<td>The value is 8</td>
+</tr>
+</tbody></table></div>
+<p><code>check_rdma_desc()</code> is the only check that adds the lengths of the descriptors. Lines 8859 to 8874:</p>
+<pre><code class="highlight c"><span class="type">static</span> <span class="type">int</span> <span class="title function_">check_rdma_desc</span><span class="params">(<span class="keyword">struct</span> smbdirect_buffer_descriptor_v1 *desc,</span>
+<span class="params">			   <span class="type">unsigned</span> <span class="type">int</span> desc_len,</span>
+<span class="params">			   <span class="type">unsigned</span> <span class="type">int</span> required_len)</span>
+&#123;
+	<span class="type">unsigned</span> <span class="type">int</span> i, count;
+	u64 described_len = <span class="number">0</span>;
+
+	<span class="keyword">if</span> (!desc_len || desc_len % <span class="keyword">sizeof</span>(*desc))
+		<span class="keyword">return</span> -EINVAL;
+	count = desc_len / <span class="keyword">sizeof</span>(*desc);
+	<span class="keyword">if</span> (!le32_to_cpu(desc[<span class="number">0</span>].length))
+		<span class="keyword">return</span> -EINVAL;
+	<span class="keyword">for</span> (i = <span class="number">0</span>; i &lt; count; i++)
+		described_len += le32_to_cpu(desc[i].length);
+	<span class="keyword">return</span> described_len &lt; required_len ? -EINVAL : <span class="number">0</span>;
+&#125;</code></pre>
+
+<p>The last line refuses the list only if the sum of the lengths is smaller than <code>required_len</code>. In <code>smb2_write()</code>, <code>required_len</code> is <code>RemainingBytes</code>. In my request, the sum is 4096 + 8192 &#x3D; 12,288, and <code>RemainingBytes</code> is 8. Thus the check passes.</p>
+<p>The function has no upper limit for the sum, because <code>smbdirect_connection_rdma_xmit()</code> has the task to decrease a descriptor that is too long. The title of the commit that added the line with the bug names this task, and the section “The fix” gives this title.</p>
+<p>Before <code>smb2_write()</code> starts, ksmbd also examines the session. The function <code>smb2_check_user_session()</code>, line 946, looks for the session number of the request. <code>fs/smb/server/server.c</code> calls the session check of the connection in line 232, before it handles a request. The CVE record gives <code>smb2_check_user_session()</code> as the reason for its value <code>PR:L</code>.</p>
+<p>The lines 9423 to 9442 of <code>smb2_write()</code> are for a group of requests in one message and for a special share type. My request uses none of them. I examined the checks in this table and in <code>smbdirect_connection_rdma_xmit()</code>, with one exception: the function that line 9540 calls. I did not examine the checks of the RDMA layer below <code>rdma_rw_ctx_init</code>, and I did not examine the checks of the soft-RoCE driver. In my run, they did not stop the transfer.</p>
+<h2 id="the-trigger"><a href="#the-trigger" class="headerlink" title="The trigger"></a>The trigger</h2><h3 id="what-the-poc-sends"><a href="#what-the-poc-sends" class="headerlink" title="What the PoC sends"></a>What the PoC sends</h3><p>The PoC is <code>poc/s3rig.c</code>, a C program. It is an SMB Direct client. It uses the libraries <code>rdma_cm</code> and <code>ibverbs</code> for RDMA. It has its own code for the SMB2 messages and for the login. It sends these messages:</p>
+<ol>
+<li>It opens an RDMA connection to ksmbd on port 445.</li>
+<li>It negotiates SMB Direct, with the version <code>0x0100</code>.</li>
+<li>SMB2 NEGOTIATE, with the SMB version 3.0.2.</li>
+<li>SMB2 SESSION_SETUP, two times, for a login through NTLMv2. NTLMv2 is a login method of Windows networks. The client shows that it knows the password, and it does not send the password.</li>
+<li>SMB2 TREE_CONNECT to a share.</li>
+<li>SMB2 CREATE, which opens a file.</li>
+<li>A correct SMB2 WRITE request with one descriptor that fits its buffer. The PoC then reads the file and compares the data. I call this step the <strong>control write</strong>.</li>
+<li>The SMB2 WRITE request of the attack. It has <code>RemainingBytes</code> 8 and two descriptors. The first descriptor has the length 4096, and the second one has the length 8192.</li>
+</ol>
+<p>The control write shows that a correct direct transfer operates in the lab. If it fails, the PoC stops. Thus a problem of the RDMA device, of the login or of the share is not the cause when the kernel log has no report. The control write does not show that the second transfer of the attack request started.</p>
+<p>The PoC registers one memory area for the transfers. Before the attack request, it fills this area with the byte <code>0x41</code>, which is the letter <code>A</code>. The two descriptors of the attack request name this area. Thus the data that the server reads from the client in step 8 has the byte value <code>0x41</code>.</p>
+<p>The output of the PoC shows the requests and the answers of the server. It does not show what the kernel did with the transfers. The comment at the start of <code>s3rig.c</code> says that the exit code 0 tells nothing about the kernel. Only the kernel log shows the bug.</p>
+<h3 id="the-conditions"><a href="#the-conditions" class="headerlink" title="The conditions"></a>The conditions</h3><p>These conditions come from the sources and from the source code. For each one, I say what my PoC did.</p>
+<ul>
+<li><strong>A kernel with the bug.</strong> The section “The fix” gives the versions.</li>
+<li><strong>ksmbd runs, and its kernel has SMB Direct.</strong> The ZDI advisory says that only a system with SMB Direct is vulnerable. In the kernel source, SMB Direct of ksmbd is the build option <code>CONFIG_SMB_SERVER_SMBDIRECT</code>.</li>
+<li><strong>The server has an RDMA device that the client can connect to.</strong> The Hacker News names hardware or the software driver <code>rxe</code>. My lab used <code>rxe</code>.</li>
+<li><strong>A valid session.</strong> The CVE record names the check <code>smb2_check_user_session()</code>. My PoC logged in with a user name and a password. The ZDI advisory says that the configuration decides if a login is necessary. It names no setting, and I did not test a server that needs no login.</li>
+<li><strong>A connection to a share.</strong> For a WRITE request, the share connection must permit a write (line 9528 of <code>smb2pdu.c</code>). The share of my lab permits a write. For a READ request, the function <code>smb2_read()</code> (lines 9007 to 9253) has no check for write access.</li>
+<li><strong>An open file handle.</strong> For a WRITE request, the handle needs the right to write data or the right to read attributes (lines 9534 to 9551). The PoC asks for the rights to read and to write when it opens the file.</li>
+<li><strong>A request with a direct transfer and more than one descriptor.</strong> The CVE record gives the condition: a descriptor that is too long comes before the last descriptor. The CVE record says that the request can be a WRITE request or a READ request.</li>
+</ul>
+<p><strong>A read-only share is not a protection.</strong> My attack is a WRITE request, and it needs a share with write access. But the CVE record says that a READ request reaches the same bug. In that case, the kernel reads outside the buffer, and the transfer sends this kernel memory to the client.</p>
+<p>In the source code, <code>smb2_read()</code> does not examine write access. Thus I conclude that a server with only read-only shares is also vulnerable. I did not test a READ request.</p>
+<p>The values 8, 4096 and 8192 are the values of my PoC. The condition comes from the CVE record.</p>
+<p>This list has the conditions that I found in the sources and on the path that I examined. I did not examine if the SMB version or other settings of ksmbd change the path.</p>
+<h3 id="my-lab"><a href="#my-lab" class="headerlink" title="My lab"></a>My lab</h3><div class="table"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Kernel</td>
+<td>Linux 7.3-rc3, built from source. The command <code>uname -r</code> gave <code>7.3.0-rc3-kasan+</code>.</td>
+</tr>
+<tr>
+<td>Machine</td>
+<td>A virtual machine of QEMU, with a root file system of Debian Trixie</td>
+</tr>
+<tr>
+<td>CPU type</td>
+<td>64-bit x86. The fault report has the register names <code>RIP</code>, <code>RCX</code> and <code>RSI</code>, which are names of this CPU type.</td>
+</tr>
+<tr>
+<td>Build options</td>
+<td><code>CONFIG_SMB_SERVER=y</code>, <code>CONFIG_SMB_SERVER_SMBDIRECT=y</code>, <code>CONFIG_RDMA_RXE=y</code>, <code>CONFIG_INFINIBAND=y</code>, <code>CONFIG_KASAN=y</code></td>
+</tr>
+<tr>
+<td>RDMA device</td>
+<td>soft-RoCE: the device <code>rxe0</code> on the Ethernet device <code>eth0</code></td>
+</tr>
+<tr>
+<td>Share</td>
+<td>The share <code>share</code> with the folder <code>/srv/share</code>, with <code>read only = no</code> and <code>valid users = s3guest</code></td>
+</tr>
+<tr>
+<td>Account</td>
+<td>The user <code>s3guest</code> with the password <code>test</code></td>
+</tr>
+<tr>
+<td>Target address</td>
+<td><code>10.0.2.15</code>, port 445. This address is the address of the virtual machine.</td>
+</tr>
+<tr>
+<td>Client</td>
+<td>The PoC, which ran in the same virtual machine</td>
+</tr>
+</tbody></table></div>
+<p>The build options put ksmbd, SMB Direct and soft-RoCE into the kernel file, and not into modules. The first version of this post says that the KASAN mode was generic, with inline checks. The kernel documentation names three modes of KASAN, and it says that the generic mode is the mode to find bugs. With inline checks, the compiler puts the check code directly into the kernel functions.</p>
+<p>My lab is different from a production server in these points:</p>
+<ul>
+<li><strong>KASAN.</strong> A standard kernel does not have KASAN, and it does not report a write outside a buffer. I used KASAN to see an access outside a buffer at the moment when the kernel tries it. KASAN also stopped the first copy after the buffer, and a standard kernel does not stop it. I did not test a standard kernel.</li>
+<li><strong>soft-RoCE.</strong> soft-RoCE needs no RDMA hardware. I did not test an RDMA network card.</li>
+<li><strong>The client and the server are the same machine.</strong> The PoC connected to the address of its own virtual machine. It used the RDMA protocol and the SMB protocol as a remote client does. But the client and the server used the same soft-RoCE device. For this case, the driver gives each packet directly to its own receiver (<code>drivers/infiniband/sw/rxe/rxe_net.c</code>, lines 426 and 518). Thus the packets did not go to a network. I did not test the attack from a second machine.</li>
+<li><strong>A version before a release.</strong> 7.3-rc3 is the third test version of Linux 7.3, before the release of 7.3. Its source code has the line with the bug.</li>
+</ul>
+<p>I have no record of the reasons for the version 7.3-rc3 and for the client in the same machine.</p>
+<p>The lab configuration file also has the line <code>smb direct = yes</code>. The ksmbd tools are the programs outside the kernel that read this file and start ksmbd. I did not examine if they read this line.</p>
+<p>The kernel source shows how SMB Direct starts. <code>ksmbd_conn_transport_init()</code> calls <code>ksmbd_rdma_init()</code> with no condition (<code>fs/smb/server/connection.c</code>, line 787). <code>ksmbd_rdma_init()</code> starts the two SMB Direct listeners, and it reads no setting (<code>fs/smb/server/transport_rdma.c</code>, lines 489 to 523). Thus I conclude that a kernel with the build option starts these listeners each time ksmbd starts. I did not test this conclusion, and I did not examine the functions that these two functions call.</p>
+<p>One problem was about my program, and not about the bug. The login needs the hash function MD4. OpenSSL 3 keeps old algorithms such as MD4 in a separate part, which it calls the <code>legacy</code> provider. On Debian Trixie, a program gets MD4 only after it loads this part. Thus <code>main()</code> of <code>s3rig.c</code> loads this provider first.</p>
+<h2 id="what-happens-in-the-kernel"><a href="#what-happens-in-the-kernel" class="headerlink" title="What happens in the kernel"></a>What happens in the kernel</h2><p>These steps use the values of my request. Steps 1 to 5 come from the source code of Linux 7.3-rc3. Steps 6 to 8 come from the source code and from my record. The section “The proof” compares the steps with the kernel log.</p>
+<ol>
+<li><strong>The buffer.</strong> <code>smb2_write()</code> reads <code>RemainingBytes</code> 8. <code>smb2_write_rdma()</code> allocates a buffer of 8 bytes. The KASAN report names the group of this buffer: <code>kmalloc-8</code>, the group of kernel memory objects with a size of 8 bytes.</li>
+<li><strong>The first loop, round 0.</strong> The first descriptor asks for 4096 bytes, and the buffer has 8. The loop decreases the length to 8 and sets the counter to 0. Then it subtracts 8, and the counter becomes <code>0xFFFFFFFFFFFFFFF8</code>.</li>
+<li><strong>The first loop, round 1.</strong> The second descriptor asks for 8192 bytes. The counter is much larger, thus the loop accepts 8192 bytes.</li>
+<li><strong>The second loop.</strong> It prepares transfer 0 with 8 bytes at the start of the buffer. It prepares transfer 1 with 8192 bytes at the first byte after the buffer.</li>
+<li><strong>The transfers.</strong> The RDMA device of the server asks the client for the bytes. The memory area of the client contains only the byte <code>0x41</code>. The client sends the data in packets. For each packet, <code>rxe_mr_copy()</code> copies the data to the destination address.</li>
+<li><strong>The first copy after the buffer.</strong> The first packet of transfer 1 has the first byte after the buffer as its destination. On my KASAN kernel, the copy function asked KASAN before the copy. KASAN printed its report, and the copy function returned and did not copy this packet.</li>
+<li><strong>The later copies.</strong> KASAN prints only one report, and after this report it does not stop a copy. Thus I conclude that the copies of the later packets of transfer 1 occurred. The general protection fault is the evidence for this conclusion.</li>
+<li><strong>After the transfers.</strong> <code>smb2_write_rdma()</code> writes the 8 bytes of the buffer to the file and frees the buffer. My record shows that the server answered with the status “success”.</li>
+</ol>
+<p>A standard kernel has no KASAN, and its copy function does not ask before a copy. Thus I conclude from the source code that a standard kernel does each copy of transfer 1, also the first one. I did not test a standard kernel.</p>
+<p>The CVE record says that the client selects the bytes and the length of this write.</p>
+<p>I did not examine which kernel objects are after the buffer on a standard kernel.</p>
+<h2 id="the-proof"><a href="#the-proof" class="headerlink" title="The proof"></a>The proof</h2><h3 id="the-output-of-the-poc"><a href="#the-output-of-the-poc" class="headerlink" title="The output of the PoC"></a>The output of the PoC</h3><p>The first version of this post showed these lines for the PoC in the control mode, which stops after the control write:</p>
+<pre><code class="highlight plaintext">S3RIG: target 10.0.2.15:445 unc=&#x27;\\10.0.2.15\share&#x27; file=&#x27;s3-victim.bin&#x27;
+S3RIG: rdma connected via device &#x27;rxe0&#x27;
+S3RIG: SMB2 NEGOTIATE rsp 224 bytes status=0x00000000 dialect=0x0302
+S3RIG: SESSION_SETUP[1] status=0x00000000 session=0x1
+S3RIG: TREE_CONNECT &#x27;\\10.0.2.15\share&#x27; status=0x00000000
+S3RIG: CONTROL benign_rdma_write=ok
+S3RIG: RUN-COMPLETE</code></pre>
+
+<p>It showed these lines for the attack mode, which the PoC calls <code>dirA</code>:</p>
+<pre><code class="highlight plaintext">S3RIG: dirA SMB2 WRITE RemainingBytes=8 desc[0].length=4096 desc[1].length=8192
+S3RIG: TRIGGER dirA sent status=0x00000000
+S3RIG: RUN-COMPLETE</code></pre>
+
+<p>These lines are not the complete output of the program. <code>s3rig.c</code> prints more lines between them, and it prints more fields at the end of four of these lines. The README of the repo shows some of these lines in a longer form. No file has the complete output. Thus these lines are my record, and you cannot compare them with a log file.</p>
+<p>The lines have this content:</p>
+<ul>
+<li><code>unc=&#39;\\10.0.2.15\share&#39;</code> is the network name of the share. It has the address of the server and the name of the share.</li>
+<li><code>rdma connected via device &#39;rxe0&#39;</code>: the PoC used the soft-RoCE device.</li>
+<li><code>status=0x00000000</code> is the status “success” of an SMB2 answer.</li>
+<li><code>dialect=0x0302</code> is the SMB version 3.0.2.</li>
+<li><code>SESSION_SETUP[1]</code> is the second message of the login. Its status shows that the server accepted the user name and the password. <code>session=0x1</code> is the session number.</li>
+<li><code>CONTROL benign_rdma_write=ok</code>: the control write was correct.</li>
+<li>The <code>dirA</code> line gives the three length values of the attack request.</li>
+<li><code>TRIGGER dirA sent status=0x00000000</code>: the server answered the attack request with “success”.</li>
+<li><code>RUN-COMPLETE</code>: the PoC came to its end.</li>
+</ul>
+<p>My record shows three things: the server accepted the login, the control write was correct, and the server answered the attack request with “success”. These lines do not show what the kernel did with the transfers. The kernel log shows it.</p>
+<h3 id="the-report-of-kasan"><a href="#the-report-of-kasan" class="headerlink" title="The report of KASAN"></a>The report of KASAN</h3><p>KASAN is the Kernel Address Sanitizer, a memory checker for test builds of the Linux kernel. KASAN records which bytes belong to a valid object. On a KASAN kernel, the compiler adds a check before each memory access. If code accesses a byte that is not valid, KASAN prints a report into the kernel log.</p>
+<p>After the attack request, the kernel log had this report. The lines are from the README of the repo, and the first version of this post showed fewer lines of the same report:</p>
+<pre><code class="highlight plaintext">BUG: KASAN: slab-out-of-bounds in rxe_mr_copy+0x381/0x560
+Write of size 1024 at addr ffff88810882d788 by task kworker/u16:1/42
+
+Workqueue: rxe_wq do_work
+Call Trace:
+ &lt;TASK&gt;
+ __asan_memcpy+0x3c/0x60
+ rxe_mr_copy+0x381/0x560
+ copy_data+0x1c2/0x5c0
+ rxe_completer+0x2102/0x38c0
+ rxe_sender+0x18/0x30
+ do_work+0x144/0x470
+ process_one_work+0x6b4/0x10e0
+
+Allocated by task 68:
+ __kvmalloc_node_noprof+0x215/0x5c0
+ smb2_write+0x1a93/0x3530
+ handle_ksmbd_work+0x616/0x1bc0
+
+The buggy address belongs to the object at ffff88810882d780
+ which belongs to the cache kmalloc-8 of size 8
+The buggy address is located 0 bytes to the right of
+ allocated 8-byte region [ffff88810882d780, ffff88810882d788)</code></pre>
+
+<p>A complete KASAN report has more lines. The README does not have them, and it does not mark where they were.</p>
+<p>The report has four parts. This table explains the fields:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Line</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>slab-out-of-bounds</code></td>
+<td>An access outside an object of the slab allocator. The slab allocator is the allocator of the kernel for small objects.</td>
+</tr>
+<tr>
+<td><code>in rxe_mr_copy+0x381/0x560</code></td>
+<td>The access is in the function <code>rxe_mr_copy</code>, at the offset <code>0x381</code> of its <code>0x560</code> bytes of code.</td>
+</tr>
+<tr>
+<td><code>Write of size 1024 at addr ffff88810882d788</code></td>
+<td>The access is a write of 1024 bytes that starts at this address. The report does not say if the write occurred.</td>
+</tr>
+<tr>
+<td><code>by task kworker/u16:1/42</code></td>
+<td>The thread that did the access is a kernel worker thread with the process number 42.</td>
+</tr>
+<tr>
+<td><code>Workqueue: rxe_wq do_work</code></td>
+<td>The thread did work for the soft-RoCE driver.</td>
+</tr>
+<tr>
+<td><code>Call Trace</code></td>
+<td>The chain of calls that ends at the access. The newest call is at the top.</td>
+</tr>
+<tr>
+<td><code>Allocated by task 68</code></td>
+<td>The chain of calls that allocated the object. A different thread, number 68, allocated it.</td>
+</tr>
+<tr>
+<td><code>object at ffff88810882d780</code></td>
+<td>The start address of the object.</td>
+</tr>
+<tr>
+<td><code>cache kmalloc-8 of size 8</code></td>
+<td>The object is in the group <code>kmalloc-8</code>, and it has 8 bytes.</td>
+</tr>
+<tr>
+<td><code>0 bytes to the right of allocated 8-byte region</code></td>
+<td>The access starts at the first byte after the object. “Right” is the direction of higher addresses.</td>
+</tr>
+<tr>
+<td><code>[ffff88810882d780, ffff88810882d788)</code></td>
+<td>The address range of the object. The first address is a part of the object, and the last one is not.</td>
+</tr>
+</tbody></table></div>
+<p>KASAN calls the buffer an object. The numbers of the report agree with each other. The object starts at <code>ffff88810882d780</code> and has 8 bytes, thus the first address after it is <code>ffff88810882d780</code> + 8 &#x3D; <code>ffff88810882d788</code>. The address of the report is exactly this address.</p>
+<p><strong>Why the report names <code>rxe_mr_copy</code>.</strong> The top line of the trace is <code>__asan_memcpy</code>, and the line below it is <code>rxe_mr_copy</code>. Thus <code>rxe_mr_copy</code> called <code>__asan_memcpy</code>. <code>__asan_memcpy</code> is the function that a KASAN kernel uses to copy memory. It gives KASAN the address of the code that called it, which is <code>_RET_IP_</code> in the code below. Thus the report names <code>rxe_mr_copy</code> as the place of the access.</p>
+<p><strong>What the copy function did.</strong> This code is from <code>mm/kasan/shadow.c</code> of Linux 7.3-rc3, lines 103 to 110:</p>
+<pre><code class="highlight c"><span class="type">void</span> *__asan_memcpy(<span class="type">void</span> *dest, <span class="type">const</span> <span class="type">void</span> *src, <span class="type">ssize_t</span> len)
+&#123;
+	<span class="keyword">if</span> (!kasan_check_range(src, len, <span class="literal">false</span>, _RET_IP_) ||
+	    !kasan_check_range(dest, len, <span class="literal">true</span>, _RET_IP_))
+		<span class="keyword">return</span> <span class="literal">NULL</span>;                                      <span class="comment">// &lt;-- returns before the copy</span>
+
+	<span class="keyword">return</span> __memcpy(dest, src, len);                          <span class="comment">// &lt;-- the copy</span>
+&#125;</code></pre>
+
+<p>The function asks KASAN two times, for the source and for the destination. <code>kasan_check_range()</code> gives the answer <code>false</code> when KASAN prints a report (<code>mm/kasan/generic.c</code>, line 194, and <code>mm/kasan/report.c</code>, lines 571 to 602). Then <code>__asan_memcpy</code> returns before the line with <code>__memcpy</code>, which does the copy. Thus the copy of these 1024 bytes did not occur on my test kernel. The report shows that the kernel tried this write. It does not show that these bytes got into memory.</p>
+<p><strong>Why the log has only one report.</strong> The kernel documentation says that KASAN, with its default options, prints a report only for the first wrong access. The source code agrees: a flag records that KASAN printed a report (<code>mm/kasan/report.c</code>, lines 129 to 134). For each later wrong access, KASAN prints nothing, and <code>kasan_check_range()</code> gives the answer <code>true</code>. Then <code>__asan_memcpy</code> does the copy.</p>
+<p>Thus the log has one report, although transfer 1 has more packets. For the same reason, KASAN did not stop the copies of the later packets.</p>
+<p>The same documentation says that the default action of KASAN is only the report. The later fault report in the same log shows that the kernel continued after the KASAN report.</p>
+<p>This table compares the main facts of the report with the source code of Linux 7.3-rc3:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>The report</th>
+<th>The source code</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>smb2_write</code> allocated the object, through a function of the <code>kvmalloc</code> group.</td>
+<td><code>smb2_write()</code> calls <code>smb2_write_rdma()</code>, which allocates the buffer with <code>kvzalloc(length)</code> in line 9349 of <code>smb2pdu.c</code>.</td>
+</tr>
+<tr>
+<td>The object has 8 bytes.</td>
+<td><code>length</code> is <code>RemainingBytes</code>, and the PoC sent 8.</td>
+</tr>
+<tr>
+<td>The access is in <code>rxe_mr_copy</code>, which <code>copy_data</code> called from <code>rxe_completer</code>.</td>
+<td>In <code>drivers/infiniband/sw/rxe/rxe_comp.c</code>, <code>rxe_completer()</code> calls <code>do_read()</code> in line 702. In lines 363 to 365, <code>do_read()</code> calls <code>copy_data()</code> with the data of one packet. <code>copy_data()</code> calls <code>rxe_mr_copy()</code>.</td>
+</tr>
+<tr>
+<td>The address of the access is 8 bytes after the start of the object.</td>
+<td>The second loop adds 8 to the destination address after transfer 0 (<code>rw.c</code>, line 218). Thus transfer 1 starts at <code>buf</code> + 8.</td>
+</tr>
+<tr>
+<td>The access has a size of 1024 bytes.</td>
+<td><code>do_read()</code> copies the data of one packet with each call.</td>
+</tr>
+</tbody></table></div>
+<p>The trace does not show <code>smb2_write_rdma</code> and <code>do_read</code>. A compiler can put a small function into the function that calls it, and then a trace shows only that function. I did not examine the compiled kernel, and I did not open the source of the <code>kvmalloc</code> group.</p>
+<p>The size of 1024 bytes is the size of one copy call, and not of the full transfer. The source code of soft-RoCE makes one copy call for the data of each packet. Thus I conclude that the first packet of transfer 1 had 1024 bytes of data. I have no record of the packet size in my lab.</p>
+<p>These main facts of the report agree with the path in the source code. I did not compare each line of the trace with the source code. The address of the report is not in the buffer, and it is not the start of the buffer. It is the first byte after the buffer.</p>
+<h3 id="the-general-protection-fault"><a href="#the-general-protection-fault" class="headerlink" title="The general protection fault"></a>The general protection fault</h3><p>Later, the kernel log had this second report. I call it the <strong>fault report</strong>. The lines are from the README of the repo:</p>
+<pre><code class="highlight plaintext">Oops: general protection fault, probably for non-canonical address 0x4141414141414141
+Workqueue: ksmbd-conn-release __ksmbd_conn_release_work
+RIP: 0010:qlist_move_cache+0x65/0x100
+RCX: 4141414141414141
+RSI: 4141414141414141
+Call Trace:
+ kasan_quarantine_remove_cache+0x109/0x180
+ kmem_cache_destroy+0x6d/0x1c0
+ smbdirect_connection_destroy_mem_pools+0x1c6/0x3c0
+ smbdirect_socket_destroy_sync+0xf77/0x1e30
+ __ksmbd_conn_release_work+0x86/0xb0</code></pre>
+
+<p>The lines have this content:</p>
+<ul>
+<li><code>Oops</code> is the name of the kernel for an error in kernel code that the kernel cannot correct.</li>
+<li>A <code>general protection fault</code> is an error that the CPU reports. Here the cause is an address that is not valid for this CPU.</li>
+<li><code>non-canonical address 0x4141414141414141</code>: the kernel tells which address it thinks the code used. A 64-bit x86 CPU accepts only addresses in which the upper bits are all equal. This address does not have that form.</li>
+<li><code>Workqueue: ksmbd-conn-release</code>: the thread did the work that releases a connection of ksmbd. <code>connection.c</code> gives this name to its work queue in line 163.</li>
+<li><code>RIP</code> is the register with the address of the current instruction. The instruction is in the function <code>qlist_move_cache</code>.</li>
+<li><code>RCX</code> and <code>RSI</code> are two more registers of the CPU. Each one contains <code>0x4141414141414141</code>.</li>
+<li>The trace shows the chain of calls, with the newest call at the top.</li>
+</ul>
+<p>The trace of the README is not complete. By the source code, <code>__ksmbd_conn_release_work()</code> calls <code>smb_direct_free_transport()</code>, and this function calls <code>smbdirect_socket_release()</code> (<code>fs/smb/server/connection.c</code>, line 195, and <code>fs/smb/server/transport_rdma.c</code>, lines 209 to 215). Thus these two functions are between the last two lines of the trace. The README does not have them, and it does not mark a cut.</p>
+<p>The value <code>0x4141414141414141</code> is 8 bytes with the value <code>0x41</code>. The PoC fills its memory area with <code>0x41</code>, and the server read these bytes in the transfers.</p>
+<p>The trace shows when the fault occurred. ksmbd released the SMB Direct connection. My record does not show what started this release. The PoC ends after the attack request, and the end of a client closes its connection. Thus I conclude that the end of the PoC started the release.</p>
+<p>During this work, <code>smbdirect_connection_destroy_mem_pools</code> deleted a group of memory objects of the connection with <code>kmem_cache_destroy</code>. On a KASAN kernel, <code>kmem_cache_destroy()</code> calls <code>kasan_cache_shutdown()</code>, and this function calls <code>kasan_quarantine_remove_cache()</code> (<code>mm/slab_common.c</code>, line 574, and <code>mm/kasan/generic.c</code>, lines 220 to 223). The trace does not show the small function <code>kasan_cache_shutdown</code>.</p>
+<p>The quarantine is a part of KASAN. The kernel documentation says that generic KASAN delays the use of freed objects for new data, and that it keeps them in a quarantine. The quarantine has lists of freed objects. In a list, each freed object has a link to the next one. The function <code>qlist_move_cache</code> goes through one list. <code>mm/kasan/quarantine.c</code> of Linux 7.3-rc3, lines 299 to 311:</p>
+<pre><code class="highlight c">curr = from-&gt;head;
+qlist_init(from);
+<span class="keyword">while</span> (curr) &#123;
+	<span class="class"><span class="keyword">struct</span> <span class="title">qlist_node</span> *<span class="title">next</span> =</span> curr-&gt;next;                 <span class="comment">// &lt;-- reads the link</span>
+	<span class="class"><span class="keyword">struct</span> <span class="title">kmem_cache</span> *<span class="title">obj_cache</span> =</span> qlink_to_cache(curr);
+
+	<span class="keyword">if</span> (obj_cache == cache)
+		qlist_put(to, curr, obj_cache-&gt;size);
+	<span class="keyword">else</span>
+		qlist_put(from, curr, obj_cache-&gt;size);
+
+	curr = next;
+&#125;</code></pre>
+
+<p>The loop takes one entry, reads its link, and continues with the entry at that link. It compares the group of each entry with the group that the kernel deletes. Thus one list can contain freed objects of more than one group. I did not examine which groups the list had in my run.</p>
+<p><strong>What the fault shows.</strong> I conclude that one of the later copies of transfer 1 wrote my data to kernel memory outside the buffer. I also conclude that the kernel then read 8 bytes of this data as a link of such a list. The reasons are these:</p>
+<ul>
+<li>The address of the fault is 8 times the byte <code>0x41</code>, and the PoC fills its memory area with this byte.</li>
+<li>The fault is in the function that follows the links of a quarantine list.</li>
+<li>KASAN stopped only the first copy of transfer 1. The source code shows that it does not stop a later copy.</li>
+<li>The 8 bytes of transfer 0 in the buffer do not cause the fault alone. By the source code, the kernel of the negative control does the same transfer 0 with the same 8 bytes. The kernel log of the negative control had no fault.</li>
+</ul>
+<p>I did not examine which freed object had this link.</p>
+<p>The function of the fault, <code>qlist_move_cache</code>, and the top function of the trace, <code>kasan_quarantine_remove_cache</code>, are functions of KASAN. In the trace, the KASAN function is above <code>kmem_cache_destroy</code>, because the newest call is at the top. A standard kernel has no quarantine. Thus this fault shows what a KASAN kernel did with the changed memory. It does not show what a standard kernel does, and I did not test that.</p>
+<p>The log does not show the state of the machine after the Oops. I have no record that tells if the server continued to answer.</p>
+<h2 id="the-negative-control"><a href="#the-negative-control" class="headerlink" title="The negative control"></a>The negative control</h2><p>A negative control is the same test on a target without the bug. If the result does not occur there, the bug is the cause of the result.</p>
+<p>For the negative control, I removed the line <code>buf_len = 0;</code> from <code>fs/smb/smbdirect/rw.c</code> of Linux 7.3-rc3, and I built the kernel again. The fix commit makes the same change of one line. I ran the same PoC in the same virtual machine. The first version of this post shows this output:</p>
+<pre><code class="highlight plaintext">S3RIG: TRIGGER dirA sent status=0x00000000
+S3RIG: RUN-COMPLETE
+$ dmesg | grep -c &quot;BUG:\|Oops&quot;
+0</code></pre>
+
+<p>The first two lines are lines of the PoC, and they are the same as on the kernel with the bug. The first version does not show the other lines of the PoC for this run, also not the line of the control write. The command <code>dmesg</code> prints the kernel log. <code>grep -c</code> counts the lines that contain <code>BUG:</code> or <code>Oops</code>. The result is 0: the kernel log had no KASAN report and no Oops.</p>
+<p>The source code gives the reason for this result. On the kernel without the line, the first loop stops after the first descriptor, and the section “The fix” shows the calculation. Thus transfer 1 never starts on this kernel, and no copy has a destination after the buffer.</p>
+<p>The first version of this post says that I ran the PoC more than one time on this kernel. It says that no run gave a report, and it gives no number of runs.</p>
+<p>The first version of this post gives one difference between the two runs: the removed line. The kernel version, the virtual machine and the PoC were the same. Thus the negative control shows that the line <code>buf_len = 0;</code> is necessary for the report on my test kernel. The kernel of the negative control is my own build. I did not test a fixed release of the kernel project.</p>
+<h2 id="what-this-work-shows-and-its-limits"><a href="#what-this-work-shows-and-its-limits" class="headerlink" title="What this work shows, and its limits"></a>What this work shows, and its limits</h2><p>The levels in the table have these definitions:</p>
+<ul>
+<li><strong>Proven</strong>: the evidence is in the repo.</li>
+<li><strong>Only in my record</strong>: a text of my run shows it. This post and the README of the repo have this text, and the repo has no log file. Thus you cannot compare it.</li>
+<li><strong>Confirmed</strong>: the negative control gave this result. Its output is also in the repo.</li>
+<li><strong>Not reached</strong>: this work did not show it.</li>
+</ul>
+<p>The output of the negative control is in the README of the repo only as a text. The repo has no log file for it.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Level</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The PoC does a login with a user name and a password before it sends the attack request.</td>
+<td><strong>Proven</strong></td>
+<td>The code in <code>poc/s3rig.c</code></td>
+</tr>
+<tr>
+<td>In my run, the server accepted this login.</td>
+<td><strong>Only in my record</strong></td>
+<td>The line <code>SESSION_SETUP[1]</code> in the PoC output</td>
+</tr>
+<tr>
+<td>I sent an SMB2 WRITE request with <code>RemainingBytes</code> 8 and two descriptors to Linux 7.3-rc3 with KASAN. The kernel tried to write 1024 bytes directly after the 8-byte buffer of <code>smb2_write</code>. The access was in <code>rxe_mr_copy</code>, and KASAN reported it before the copy.</td>
+<td><strong>Only in my record</strong></td>
+<td>The KASAN report in the section “The report of KASAN”. The source code of KASAN shows that the report comes before the copy.</td>
+</tr>
+<tr>
+<td>The cause is the subtraction after <code>buf_len = 0</code> in <code>smbdirect_connection_rdma_xmit()</code>. The address of the access, 8 bytes after the start of the buffer, agrees with the second loop of this function.</td>
+<td><strong>Only in my record</strong></td>
+<td>The KASAN report and the negative control, together with the public source code of Linux 7.3-rc3</td>
+</tr>
+<tr>
+<td>After the attack request, a kernel thread got a general protection fault in <code>qlist_move_cache</code>. The address was <code>0x4141414141414141</code>, which is 8 times the data byte of the PoC.</td>
+<td><strong>Only in my record</strong></td>
+<td>The fault report in the section “The general protection fault”</td>
+</tr>
+<tr>
+<td>On the same kernel without the line <code>buf_len = 0;</code>, the same PoC gave no line with <code>BUG:</code> or <code>Oops</code> in the kernel log.</td>
+<td><strong>Confirmed</strong></td>
+<td>The output in the section “The negative control”, which is only a text</td>
+</tr>
+<tr>
+<td>A stop of the machine or of the SMB service.</td>
+<td><strong>Not reached</strong></td>
+<td>No record shows the state of the server after the fault</td>
+</tr>
+<tr>
+<td>The write or a fault on a standard kernel without KASAN.</td>
+<td><strong>Not reached</strong></td>
+<td>I did not test it</td>
+</tr>
+<tr>
+<td>A kernel read outside the buffer with an SMB READ request, which the CVE record describes.</td>
+<td><strong>Not reached</strong></td>
+<td>The PoC has a mode for it, but I have no output of this mode</td>
+</tr>
+<tr>
+<td>Code execution in the kernel, which the ZDI advisory states.</td>
+<td><strong>Not reached</strong></td>
+<td>I did not try it</td>
+</tr>
+</tbody></table></div>
+<p>Two conclusions are not in the table, because a conclusion is not an observation:</p>
+<ul>
+<li>I conclude that a later copy of transfer 1 wrote my data to kernel memory outside the buffer. The section “The general protection fault” gives the reasons.</li>
+<li>I conclude from the source code that a standard kernel does each copy of transfer 1, because it has no KASAN check before a copy.</li>
+</ul>
+<p>The first version of this post gave a kernel crash with a denial of service as proven. A denial of service is an attack that stops a service for its users. The log shows an Oops in one kernel thread, thus the claim about the fault says only this. The stop of the service has the level “Not reached”.</p>
+<p>I have no record of the reasons why I did not test a standard kernel and the READ mode of the PoC.</p>
+<p>I did not test these cases:</p>
+<ul>
+<li>a standard kernel without KASAN</li>
+<li>a fixed release of the kernel project, because the kernel of the negative control was my own build</li>
+<li>an RDMA network card, because the lab had only soft-RoCE</li>
+<li>a client on a second machine</li>
+<li>a server that gives a session to a client with no password</li>
+<li>a share with no write access, which is a read-only share</li>
+<li>an SMB READ request</li>
+<li>length values other than 8, 4096 and 8192</li>
+<li>kernel versions other than 7.3-rc3</li>
+<li>a CPU type other than 64-bit x86</li>
+<li>the two detection rules on network data or on a log</li>
+</ul>
+<p>With KASAN, I tested one version on one platform. I have no result for the other cases. This list does not show that such a server is safe.</p>
+<h2 id="the-impact"><a href="#the-impact" class="headerlink" title="The impact"></a>The impact</h2><p><strong>What I showed.</strong> In my record, a client with an account, a share with write access and an open file sent one WRITE request. A test kernel with KASAN reported that the kernel tried to write the data of the client directly after a kernel buffer. KASAN stopped this first copy. On this kernel, a thread later failed at an address that had the value of my data. I conclude from this address that a later copy wrote my data outside the buffer.</p>
+<p><strong>What the sources state.</strong> The ZDI advisory says that an attacker can run code in the kernel. The CVE record rates a high impact on confidentiality, on integrity and on availability. I did not try to run code, and I did not examine a path from this write to code execution. Thus this work did not reach the impact that the ZDI advisory states.</p>
+<p><strong>The read direction, and read-only shares.</strong> The CVE record says that an SMB READ request causes a kernel read outside the buffer in the same function. In that case, the RDMA transfer sends kernel memory after the buffer to the client.</p>
+<p>In the source code, a READ request does not need write access to the share. Thus I conclude that a server with only read-only shares is also vulnerable. Do not use read-only shares as a protection. I have no test result for this direction.</p>
+<p><strong>The login.</strong> The two sources do not agree. The ZDI advisory rates the bug with no necessary account. It says that the configuration decides, and it names no setting. The CVE record rates it with a necessary account, because ksmbd refuses a WRITE request with no valid session. My test used an account.</p>
+<p><strong>Which servers have the conditions.</strong> The server must run ksmbd with SMB Direct, and it must have an RDMA device. In the kernel source, the build option for SMB Direct in ksmbd has the default value “off” (<code>fs/smb/server/Kconfig</code>, line 52). The makers of a distribution kernel select their own value. The Hacker News reports that Red Hat Enterprise Linux does not have ksmbd by default. I did not examine which distributions or products turn SMB Direct on.</p>
+<p><strong>A standard kernel.</strong> I did not test a standard kernel, and I do not know what it does after this write. The function with the bug has the same source code with KASAN and without KASAN. A standard kernel has no KASAN check before a copy. Thus I conclude from the source code that it does each copy of transfer 1. But the fault in my log is in KASAN code, and a standard kernel does not run that code.</p>
+<h2 id="detection"><a href="#detection" class="headerlink" title="Detection"></a>Detection</h2><p>The repo has two rules. They are <strong>experimental &#x2F; not validated</strong>. The repo has no record of a test. It also has no capture of the attack and no log file. Thus no test shows that a rule finds the attack. No test shows that a rule gives no alert for usual traffic.</p>
+<p>I do not state a detection rate or a false-positive rate. The false-positive rate is the rate of alerts for data that is not an attack.</p>
+<h3 id="the-network-rule"><a href="#the-network-rule" class="headerlink" title="The network rule"></a>The network rule</h3><p>The network rule is for Suricata, an open-source system that examines network traffic. The file is <a target="_blank" rel="noopener" href="https://github.com/al4n4n/achilles-heel/blob/main/ZDI-CAN-33549/detection/smb_direct_oob.rules">detection&#x2F;smb_direct_oob.rules</a>. The comments in the file say that the rule looks for an SMB2 WRITE request with a small <code>RemainingBytes</code> value. The rule examines connections to port 445.</p>
+<p><strong>Do not use this rule as a protection.</strong> I compared the rule with the format of SMB2 in a TCP connection. The positions that the rule examines do not agree with this format. Thus I expect no alert from this rule, also not for a usual SMB2 WRITE request. I did not test the rule on traffic.</p>
+<p>On 2026-12-28, I loaded the file with Suricata 8.0.9 and the command <code>suricata -T -S detection/smb_direct_oob.rules</code>. The option <code>-T</code> examines the rules without traffic, and <code>-S</code> loads only this rule file. Suricata loaded the rule with no error. This test shows only that the rule has a correct form.</p>
+<p>The rule has more limits:</p>
+<ul>
+<li>It examines a TCP connection with SMB data. ksmbd refuses a request with a direct transfer on such a connection (<code>smb2pdu.c</code>, lines 9467 to 9471). Thus a request that reaches the bug is in an SMB Direct connection.</li>
+<li>In my lab, the client and the server used the same soft-RoCE device. Thus the packets of the SMB Direct connection did not go to a network, and a network sensor had no packet to examine.</li>
+<li>A comment in the rule file says that a network sensor does not see RDMA traffic on each network.</li>
+<li>It examines one form of the request. A request with a different form gives no alert.</li>
+<li>It shows an attempt, and not a result. It does not say if the kernel wrote outside a buffer.</li>
+<li>I did not test it on usual traffic. Thus I do not know how many wrong alerts it gives.</li>
+</ul>
+<h3 id="the-host-rule"><a href="#the-host-rule" class="headerlink" title="The host rule"></a>The host rule</h3><p>The host rule is a Sigma rule, <a target="_blank" rel="noopener" href="https://github.com/al4n4n/achilles-heel/blob/main/ZDI-CAN-33549/detection/sigma_ksmbd_smbdirect_oob.yml">detection&#x2F;sigma_ksmbd_smbdirect_oob.yml</a>. Sigma is a common format for detection rules on log data. A Sigma rule examines one log record at a time. The rule examines the kernel log, and it has two parts:</p>
+<ul>
+<li>The first part looks for the first line of the KASAN report: <code>BUG: KASAN: slab-out-of-bounds in rxe_mr_copy</code>, or the same text with <code>copy_data</code>.</li>
+<li>The second part looks for the fault text with the value <code>4141414141414141</code>, together with one of two more texts. These texts are a work queue line with the names <code>ksmbd</code> and <code>smbdirect</code>, and the function name <code>smbdirect_connection_destroy_mem_pools</code>.</li>
+</ul>
+<p>The rule has these limits:</p>
+<ul>
+<li>It looks for the exact lines of my lab run: KASAN, soft-RoCE and the data of my PoC. A server with a different kernel build, a different RDMA device or different data prints different lines. Then the rule gives no alert. A standard kernel has no KASAN.</li>
+<li>The second part needs two texts in one log record. In the log of this post, these texts are on different lines. Thus the second part matches only if the log system puts the full fault report into one record. I did not test this.</li>
+<li>A log line shows that the kernel reported an access or a fault. It does not show who sent the request.</li>
+<li>I did not run a Sigma tool on this rule.</li>
+</ul>
+<p>Do not use these rules as a protection. The measure is the kernel update. I tested the same change of one line on my own kernel build.</p>
+<h2 id="the-fix"><a href="#the-fix" class="headerlink" title="The fix"></a>The fix</h2><p>Commit <a target="_blank" rel="noopener" href="https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=7193241a49c958782ba4b8df06da3734d1e317d2">7193241</a> by Stefan Metzmacher removes one line from the first loop:</p>
+<pre><code class="highlight diff"><span class="meta">@@ -143,7 +143,6 @@</span> int smbdirect_connection_rdma_xmit(struct smbdirect_socket *sc,
+ 		if (desc_buf_len &gt; buf_len) &#123;
+ 			desc_buf_len = buf_len;
+ 			desc[i].length = cpu_to_le32(desc_buf_len);
+<span class="deletion">-			buf_len = 0;</span>
+ 		&#125;
+ 
+ 		credits_needed += smbdirect_connection_calc_rw_credits(sc,</code></pre>
+
+<p>The new code stops the attack for this reason. When a descriptor is too long, the round still decreases its length to the value of the counter. The round does not set the counter to 0. Then line 153 subtracts the length from the counter. The length and the counter are equal, thus the result is exactly 0. The next round finds the counter 0 at the top of the loop, and the loop stops.</p>
+<p>This table shows the first loop of the fixed code for my request:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Round</th>
+<th>Counter at the start</th>
+<th>Length in the descriptor</th>
+<th>Length that the function uses</th>
+<th>Counter after the subtraction</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0</td>
+<td>8</td>
+<td>4096</td>
+<td>8</td>
+<td>8 - 8 &#x3D; 0</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0</td>
+<td>The loop stops before it reads the descriptor</td>
+<td></td>
+<td></td>
+</tr>
+</tbody></table></div>
+<p>After the loop, <code>desc_num</code> is 1. Thus the second loop prepares only transfer 0, with 8 bytes at the start of the buffer. The server does not use the second descriptor.</p>
+<p>The fix is also correct for other values. In each round, the code first limits the length to the value of the counter. Thus the subtraction never takes more than the counter has, and the counter never goes below 0. The sum of all lengths that the function uses is then not larger than the size of the buffer.</p>
+<p>The fix commit names the commit that added the bug: <code>e628bf939aaf</code>, “ksmbd: reduce descriptor size if remaining bytes is less than request size”, with the author date 2023-08-29. The message of that commit uses the function name <code>smb_direct_rdma_xmit()</code>. Thus the function had a different name when the bug came into the kernel. I examined only Linux 7.3-rc3, and I did not examine in which version the name changed.</p>
+<h3 id="versions-and-what-you-must-do"><a href="#versions-and-what-you-must-do" class="headerlink" title="Versions, and what you must do"></a>Versions, and what you must do</h3><p>The CVE record gives these affected versions:</p>
+<ul>
+<li>5.15.145 to 5.15.225</li>
+<li>6.1.52 to 6.1.192</li>
+<li>6.4, from 6.4.15</li>
+<li>6.5, from 6.5.2</li>
+<li>6.6 and all later versions, before the fixed versions</li>
+</ul>
+<p>The CVE record gives these first fixed versions: 5.15.226, 6.1.193, 6.6.163, 6.12.117, 6.18.61, 7.3.2 and 7.4. An affected kernel series that is not in this list has no fixed version. Examples are 6.4, 6.5 and 6.7.</p>
+<p>The CVE record also shows why older series have the bug. It lists <code>e628bf939aaf</code> and four more commits as the start of the affected versions. The kernel project copies changes from its newest series to its older series. Thus I conclude that these four commits are copies of <code>e628bf939aaf</code> in the series 5.15, 6.1, 6.4 and 6.5. I did not open these four commits.</p>
+<p>Later releases contain more fixes. On 2026-12-28, the release list of kernel.org gives these newest versions: 7.4, 7.3.11, 6.18.71, 6.12.123, 6.6.166 and 6.1.196. It marks the series 5.15 as at its end of life, with the last version 5.15.227 of 2026-12-01. End of life is the time after which the project makes no more releases for a series.</p>
+<ul>
+<li><strong>If you build your own kernel:</strong> install the newest version of a series that still gets updates. Do not stop at the first fixed version.</li>
+<li><strong>If you use the kernel of a Linux distribution:</strong> install the newest kernel package, and read the security notice of the distribution for CVE-2026-99388. A distribution gives its own version numbers to its packages. For example, the Debian security tracker lists the package version 6.1.194-1 as fixed for Debian 12.</li>
+<li><strong>If your series is at its end of life or has no fixed version:</strong> change to a series that still gets updates.</li>
+</ul>
+<p>The ZDI advisory and the CVE record give no setting that stops the bug. The ZDI advisory says that only a system with SMB Direct is vulnerable. I did not test a server with SMB Direct off. In the two kernel functions that start SMB Direct, I found no setting that turns it off, and the section “My lab” names these functions. Thus the update is the only measure that I can give.</p>
+<p>Do not use read-only shares as a protection. The CVE record says that a READ request also reaches the bug.</p>
+<p>You can see if your kernel build has SMB Direct in ksmbd. On many distributions, this command prints the build option:</p>
+<pre><code class="highlight sh">grep CONFIG_SMB_SERVER_SMBDIRECT /boot/config-$(<span class="built_in">uname</span> -r)</code></pre>
+
+<p>The answer <code>CONFIG_SMB_SERVER_SMBDIRECT=y</code> says that the kernel build has this code. The Hacker News gives the command <code>lsmod | grep ksmbd</code> to see if the ksmbd module is active. This command does not show a ksmbd that is a part of the kernel file, as in my lab.</p>
+<h2 id="advisory-and-fix"><a href="#advisory-and-fix" class="headerlink" title="Advisory and fix"></a>Advisory and fix</h2><div class="table"><table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Event</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>2023-08-29</td>
+<td>Author date of commit <code>e628bf939aaf</code>, which added the line with the bug.</td>
+</tr>
+<tr>
+<td>2026-10-21</td>
+<td>ZDI reported the bug to the kernel developers. The date is from the ZDI advisory.</td>
+</tr>
+<tr>
+<td>2026-10-22</td>
+<td>The Hacker News reported that the report was on public mail lists.</td>
+</tr>
+<tr>
+<td>2026-10-23</td>
+<td>Author date of the fix commit <code>7193241</code>, by Stefan Metzmacher.</td>
+</tr>
+<tr>
+<td>2026-10-24</td>
+<td>Date of the first version of this post.</td>
+</tr>
+<tr>
+<td>2026-10-26</td>
+<td>Commit date of the fix commit. Namjae Jeon committed it.</td>
+</tr>
+<tr>
+<td>2026-11-13</td>
+<td>ZDI published its advisory, ZDI-26-998.</td>
+</tr>
+<tr>
+<td>2026-11-19</td>
+<td>The Linux kernel project published the CVE record. ZDI updated its advisory.</td>
+</tr>
+<tr>
+<td>2026-12-29</td>
+<td>I corrected this post.</td>
+</tr>
+</tbody></table></div>
+<h2 id="reproduce-it"><a href="#reproduce-it" class="headerlink" title="Reproduce it"></a>Reproduce it</h2><p>The repo does not have a complete lab. You must make these parts yourself:</p>
+<ul>
+<li>a kernel of Linux 7.3-rc3 with the build options of the section “My lab”</li>
+<li>a virtual machine with this kernel and a Debian system</li>
+<li>in the virtual machine: the ksmbd tools <code>ksmbd.mountd</code> and <code>ksmbd.adduser</code>, and the program <code>rdma</code></li>
+<li>in the virtual machine: the libraries <code>librdmacm</code>, <code>libibverbs</code> and OpenSSL, with their header files</li>
+<li>in the virtual machine: <code>gcc</code> and <code>make</code></li>
+</ul>
+<p>The scripts and the Makefile of the repo call these programs and libraries. I have no record of the package names in my virtual machine.</p>
+<p>Then run these commands in the virtual machine, as the user <code>root</code>. <code>&lt;target-ip&gt;</code> is the address of the virtual machine:</p>
+<pre><code class="highlight bash"><span class="comment"># Clone the repo</span>
+git <span class="built_in">clone</span> https://github.com/al4n4n/achilles-heel.git &amp;&amp; <span class="built_in">cd</span> achilles-heel/ZDI-CAN-33549
+
+<span class="comment"># In the VM (as root): set up ksmbd + soft-RoCE</span>
+bash setup.sh
+
+<span class="comment"># Build the PoC</span>
+<span class="built_in">cd</span> poc &amp;&amp; make &amp;&amp; <span class="built_in">cd</span> ..
+
+<span class="comment"># Run the PoC (control mode, then attack mode)</span>
+bash poc.sh &lt;target-ip&gt;
+
+<span class="comment"># Read the kernel log</span>
+dmesg | grep -A20 <span class="string">&#x27;BUG: KASAN\|general protection&#x27;</span></code></pre>
+
+<p><strong>Run the attack only one time after each start of the kernel.</strong> KASAN prints only one report after each start of the kernel. Thus a second run of the attack gives no KASAN report. Start the virtual machine again before each new run, and then run <code>bash setup.sh</code> again. I have no record that the soft-RoCE device and ksmbd stay after a new start.</p>
+<p>The repo also has <code>verify.sh</code>. After a new start of the virtual machine, you can run it in place of <code>poc.sh</code>:</p>
+<pre><code class="highlight bash">bash verify.sh &lt;target-ip&gt; s3guest <span class="built_in">test</span> ./poc/s3rig</code></pre>
+
+<p>Do not run <code>verify.sh</code> after <code>poc.sh</code> without a new start. In that case, KASAN prints no report, and <code>verify.sh</code> can print “NOT VULNERABLE” for a kernel with the bug.</p>
+<p>The scripts do these things:</p>
+<ul>
+<li><code>setup.sh</code> makes the soft-RoCE device, the share and the user <code>s3guest</code>, and it starts ksmbd. It builds the PoC only if the source file is in <code>/root/poc</code>. Thus the command block has a build step of its own.</li>
+<li><code>poc.sh</code> runs the PoC in the control mode and then in the attack mode. It does not read the kernel log.</li>
+<li><code>verify.sh</code> runs the same two modes. A round is one run of the PoC in the attack mode. The script does one round, or the number of rounds in its fifth parameter. It deletes the kernel log before each round. It counts a round as a hit if the kernel log then has the text <code>BUG: KASAN</code>, <code>Oops</code> or <code>general protection</code>. The lines under <code>Impact</code> in its output are fixed text of the script, and not an observation.</li>
+</ul>
+<p>For the negative control, remove the line <code>buf_len = 0;</code> from <code>fs/smb/smbdirect/rw.c</code>, build the kernel again, and run the same commands. On that kernel, <code>dmesg | grep -c &quot;BUG:\|Oops&quot;</code> printed 0 in my run.</p>
+<p>The repo also has <code>check.py</code>. It sends one SMB2 NEGOTIATE message through TCP. It does not test the bug, the kernel version or SMB Direct. Thus its result does not show that a target is vulnerable or safe.</p>
+<p>After one run on a kernel with a new start, you can compare the kernel log with the claims table in the section “What this work shows, and its limits”. Run the PoC only against your own lab.</p>
+<h2 id="references"><a href="#references" class="headerlink" title="References"></a>References</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://www.zerodayinitiative.com/advisories/ZDI-26-998/">ZDI-26-998, the ZDI advisory</a>, with the number ZDI-CAN-33549, the score 9.0 and the vector <code>AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:H/A:H</code></li>
+<li><a target="_blank" rel="noopener" href="https://www.cve.org/CVERecord?id=CVE-2026-99388">CVE-2026-99388, the CVE record</a>, with the score 8.8</li>
+<li><a target="_blank" rel="noopener" href="https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=7193241a49c958782ba4b8df06da3734d1e317d2">The fix commit 7193241a49c958782ba4b8df06da3734d1e317d2</a>, and <a target="_blank" rel="noopener" href="https://github.com/torvalds/linux/commit/7193241a49c958782ba4b8df06da3734d1e317d2">the same commit on GitHub</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/torvalds/linux/commit/e628bf939aafb61fbc56e9bdac8795cea5127e25">Commit e628bf939aaf, which added the bug</a></li>
+<li><a target="_blank" rel="noopener" href="https://thehackernews.com/2026/10/two-cvss-90-linux-ksmbd-rce-flaws.html">The Hacker News, 2026-10-22</a></li>
+<li>The file with the bug: <a target="_blank" rel="noopener" href="https://github.com/torvalds/linux/blob/v7.3-rc3/fs/smb/smbdirect/rw.c">fs&#x2F;smb&#x2F;smbdirect&#x2F;rw.c of Linux 7.3-rc3</a>, function <code>smbdirect_connection_rdma_xmit()</code></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/torvalds/linux/blob/v7.3-rc3/fs/smb/server/smb2pdu.c">fs&#x2F;smb&#x2F;server&#x2F;smb2pdu.c of Linux 7.3-rc3</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/torvalds/linux/blob/v7.3-rc3/mm/kasan/quarantine.c">mm&#x2F;kasan&#x2F;quarantine.c of Linux 7.3-rc3</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/torvalds/linux/blob/v7.3-rc3/mm/kasan/shadow.c">mm&#x2F;kasan&#x2F;shadow.c</a>, <a target="_blank" rel="noopener" href="https://github.com/torvalds/linux/blob/v7.3-rc3/mm/kasan/generic.c">mm&#x2F;kasan&#x2F;generic.c</a> and <a target="_blank" rel="noopener" href="https://github.com/torvalds/linux/blob/v7.3-rc3/mm/kasan/report.c">mm&#x2F;kasan&#x2F;report.c</a> of Linux 7.3-rc3</li>
+<li><a target="_blank" rel="noopener" href="https://github.com/torvalds/linux/blob/v7.3-rc3/drivers/infiniband/sw/rxe/rxe_net.c">drivers&#x2F;infiniband&#x2F;sw&#x2F;rxe&#x2F;rxe_net.c of Linux 7.3-rc3</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/torvalds/linux/blob/v7.3-rc3/Documentation/dev-tools/kasan.rst">The KASAN documentation of Linux 7.3-rc3</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.kernel.org/releases.json">The release list of kernel.org</a></li>
+<li><a target="_blank" rel="noopener" href="https://security-tracker.debian.org/tracker/CVE-2026-99388">The Debian security tracker for CVE-2026-99388</a></li>
+<li>Original research: HYEONTAE LEE, through ZDI</li>
+<li><a target="_blank" rel="noopener" href="https://github.com/al4n4n/achilles-heel/tree/main/ZDI-CAN-33549">PoC, lab scripts and rules</a>, and the <a target="_blank" rel="noopener" href="https://github.com/al4n4n/achilles-heel/blob/main/ZDI-CAN-33549/README.md">README of the entry</a></li>
+</ul>
+
+</article>
+<p class="next">Next: <a href="/ZDI-CAN-33774-ksmbd-Protocol-Dispatch-Race-Condition/">Linux ksmbd Pre-Auth RCE Through an SMB Negotiation Race Condition</a></p>
+
+</main>
+<dialog id="search" aria-label="Search" data-index="/search.json">
+  <form>
+    <input type="search" aria-label="Search posts" placeholder="Search titles, CVE numbers and text" autocomplete="off" spellcheck="false" autofocus>
+    <p role="status"></p>
+    <ul></ul>
+  </form>
+</dialog>
+
+</body>
+</html>

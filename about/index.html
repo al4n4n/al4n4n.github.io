@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About | Al4n4n&#39;s Blog</title>
+<script>
+{
+  // Set the theme before the page shows: the choice of the reader, or the setting of the system.
+  let choice;
+  try { choice = localStorage.getItem('theme'); } catch {}
+  document.documentElement.dataset.theme = choice || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+}
+</script>
+<link rel="canonical" href="https://blog.al4n4n.com/about/">
+<meta name="description" content="Al4n &quot;Dadb0d&quot; 4n: vulnerability research, source-level CVE analyses and working PoCs.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="About">
+<meta property="og:url" content="https://blog.al4n4n.com/about/">
+<meta property="og:site_name" content="Al4n4n&#39;s Blog">
+<meta property="og:description" content="Al4n &quot;Dadb0d&quot; 4n: vulnerability research, source-level CVE analyses and working PoCs.">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://blog.al4n4n.com/images/og.png">
+<meta property="article:published_time" content="2026-10-21T07:00:00.000Z">
+<meta property="article:modified_time" content="2026-10-21T07:00:00.000Z">
+<meta property="article:author" content="Al4n &quot;Dadb0d&quot; 4n">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://blog.al4n4n.com/images/og.png">
+<link rel="icon" href="/images/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192x192.png">
+<link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+<link rel="preload" href="/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/style.css">
+<script src="/js/site.js" defer></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4c280a5d2f064d3290f81891059072fc"}'></script>
+
+<meta name="generator" content="Hexo 8.1.1"><link rel="alternate" href="/atom.xml" title="Al4n4n's Blog" type="application/atom+xml">
+</head>
+<body>
+<header class="side">
+<div class="stay">
+  <a class="name" href="/"><img src="/images/logo.png" alt="" width="56" height="56">Al4n4n</a>
+  <p class="intro">I reproduce public security bugs, explain why they happen, and share a PoC that runs.</p>
+  <div class="tools">
+    <button type="button" data-open="search" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/></svg><span>Search</span><kbd>/</kbd></button>
+    <button type="button" class="theme" aria-label="Change between light and dark" title="Change between light and dark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/></svg></button>
+  </div>
+  <nav aria-label="Main">
+    <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Posts</a>
+    <a href="/categories/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.500V4h8.500l7.500 7.500-8.500 8.500z"/><circle cx="8.300" cy="8.300" r=".8" fill="currentColor"/></svg>Topics</a>
+    <ul>
+      <li><a href="/categories/Web-Apps/">Web Apps<span>11</span></a></li>
+      <li><a href="/categories/Browsers-and-Desktop-Apps/">Browsers and Desktop Apps<span>6</span></a></li>
+      <li><a href="/categories/Language-Runtimes/">Language Runtimes<span>6</span></a></li>
+      <li><a href="/categories/Libraries-and-Dev-Tools/">Libraries and Dev Tools<span>5</span></a></li>
+      <li><a href="/categories/Kernel-and-Firmware/">Kernel and Firmware<span>5</span></a></li>
+      <li><a href="/categories/Servers/">Servers<span>3</span></a></li>
+    </ul>
+    <a href="/about/" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.200" r="3.700"/><path d="M4.800 20a7.200 7.200 0 0 1 14.400 0"/></svg>About</a>
+    <a target="_blank" rel="noopener" href="https://github.com/al4n4n/achilles-heel"><svg viewBox="0 0 24 24" aria-hidden="true" class="solid"><path d="M12 1.800a10.400 10.400 0 0 0-3.300 20.300c.5.1.7-.2.7-.5v-1.800c-2.900.6-3.500-1.400-3.500-1.400-.5-1.200-1.200-1.500-1.200-1.500-.9-.6.1-.6.1-.6 1 .1 1.600 1.100 1.600 1.100.9 1.600 2.400 1.100 3 .9.1-.7.4-1.100.7-1.400-2.300-.3-4.800-1.200-4.800-5.200 0-1.100.4-2.100 1.100-2.800-.1-.3-.5-1.300.1-2.800 0 0 .9-.3 2.900 1.100a10 10 0 0 1 5.200 0c2-1.400 2.900-1.100 2.900-1.100.6 1.500.2 2.500.1 2.800.7.7 1.100 1.700 1.100 2.800 0 4-2.500 4.900-4.800 5.200.4.3.7 1 .7 1.900v2.800c0 .3.2.6.7.5A10.400 10.400 0 0 0 12 1.800Z"/></svg>GitHub</a>
+    <a href="/atom.xml"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a8 8 0 0 1 8 8M5 4.500A14.500 14.500 0 0 1 19.500 19"/><circle cx="6.200" cy="17.800" r="1" fill="currentColor"/></svg>RSS</a>
+  </nav>
+</div>
+</header>
+
+<main>
+
+<div class="text">
+<h1>About</h1>
+<p>Passionate security researcher; AI enthusiast; with a dadbod.</p>
+<p>I take vulnerabilities apart at the source-code level: the real root cause, the details other write-ups skip, and a PoC that actually runs. I run the PoC against the vulnerable version and the fixed version, and I say what I could not prove. The title of a post gives the impact that the disclosure of the CVE states. The table in the post says what I showed.</p>
+<h2 id="start-here"><a href="#start-here" class="headerlink" title="Start here"></a>Start here</h2><ul>
+<li><a href="/CVE-2026-151084-GitLab-ExifTool-Eval-Injection/">GitLab Authenticated RCE Through ExifTool Code Injection With One JPEG Upload</a>: the bug is in ExifTool, which reads the image.</li>
+<li><a href="/CVE-2026-143945-Nodejs-V8-JSON-Parser-Use-After-Free/">Node.js 26 Pre-Auth RCE Through a JSON.parse() Use-After-Free in Apps That Echo JSON</a>: the full path from a crashed JSON parser to a command, with the dead ends.</li>
+<li><a href="/CVE-2026-127507-Oracle-XML-DB-Pre-Auth-Out-of-Bounds-Write/">Oracle XML DB Pre-Auth RCE Through an HTTP Header Integer Underflow (Oracle24Shell)</a>: a quote, a colon and one NUL byte crash the server process.</li>
+<li><a href="/CVE-2026-114938-Java4Shell-AVX512-Base64-Heap-Overflow/">Java Pre-Auth RCE Through a Base64 Decoder Heap Overflow (Java4Shell)</a>: the bug is in Java’s fast Base64 decoder. I crashed Jenkins with it.</li>
+<li><a href="/CVE-2026-97631-EDK-II-PXE-ICMP-Error-Overflow-Pre-Boot-RCE/">EDK II Firmware Pre-Boot RCE Through a PXE Buffer Overflow With Two ICMP Packets</a>: the full path, with the output sent back through the network.</li>
+</ul>
+<h2 id="topics"><a href="#topics" class="headerlink" title="Topics"></a>Topics</h2><ul>
+<li><a href="/categories/Web-Apps/">Web Apps</a></li>
+<li><a href="/categories/Servers/">Servers</a></li>
+<li><a href="/categories/Language-Runtimes/">Language Runtimes</a></li>
+<li><a href="/categories/Libraries-and-Dev-Tools/">Libraries and Dev Tools</a></li>
+<li><a href="/categories/Browsers-and-Desktop-Apps/">Browsers and Desktop Apps</a></li>
+<li><a href="/categories/Kernel-and-Firmware/">Kernel and Firmware</a></li>
+</ul>
+<p>The PoCs, labs, captures and detection rules are in one repo: <a target="_blank" rel="noopener" href="https://github.com/al4n4n/achilles-heel">al4n4n&#x2F;achilles-heel</a>.</p>
+<h2 id="follow"><a href="#follow" class="headerlink" title="Follow"></a>Follow</h2><ul>
+<li>GitHub: <a target="_blank" rel="noopener" href="https://github.com/al4n4n">al4n4n</a></li>
+<li>RSS: <a href="/atom.xml">atom.xml</a></li>
+</ul>
+
+</div>
+
+</main>
+<dialog id="search" aria-label="Search" data-index="/search.json">
+  <form>
+    <input type="search" aria-label="Search posts" placeholder="Search titles, CVE numbers and text" autocomplete="off" spellcheck="false" autofocus>
+    <p role="status"></p>
+    <ul></ul>
+  </form>
+</dialog>
+
+</body>
+</html>

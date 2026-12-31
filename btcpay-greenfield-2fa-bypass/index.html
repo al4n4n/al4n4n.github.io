@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BTCPay Server 2FA Bypass Through the Greenfield API With a Stolen Password | Al4n4n&#39;s Blog</title>
+<script>
+{
+  // Set the theme before the page shows: the choice of the reader, or the setting of the system.
+  let choice;
+  try { choice = localStorage.getItem('theme'); } catch {}
+  document.documentElement.dataset.theme = choice || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+}
+</script>
+<link rel="canonical" href="https://blog.al4n4n.com/btcpay-greenfield-2fa-bypass/">
+<meta name="description" content="BTCPay Server&#39;s Greenfield API accepted a password without the TOTP code of an authenticator app, because its Basic Auth handler examined only a list of other credentials. Fixed in v2.4.2 (PR #7491).">
+<meta property="og:type" content="article">
+<meta property="og:title" content="BTCPay Server 2FA Bypass Through the Greenfield API With a Stolen Password">
+<meta property="og:url" content="https://blog.al4n4n.com/btcpay-greenfield-2fa-bypass/">
+<meta property="og:site_name" content="Al4n4n&#39;s Blog">
+<meta property="og:description" content="BTCPay Server&#39;s Greenfield API accepted a password without the TOTP code of an authenticator app, because its Basic Auth handler examined only a list of other credentials. Fixed in v2.4.2 (PR #7491).">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://blog.al4n4n.com/btcpay-greenfield-2fa-bypass/poster.png">
+<meta property="article:published_time" content="2026-11-04T19:00:00.000Z">
+<meta property="article:modified_time" content="2026-11-04T19:00:00.000Z">
+<meta property="article:author" content="Al4n &quot;Dadb0d&quot; 4n">
+<meta property="article:tag" content="API Security">
+<meta property="article:tag" content="Authentication Bypass">
+<meta property="article:tag" content="BTCPay Server">
+<meta property="article:tag" content="Bitcoin">
+<meta property="article:tag" content="CWE-287">
+<meta property="article:tag" content="Detection Rules">
+<meta property="article:tag" content="Lightning Network">
+<meta property="article:tag" content="Proof of Concept">
+<meta property="article:tag" content="Two-Factor Authentication">
+<meta property="article:tag" content="Vulnerability Analysis">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://blog.al4n4n.com/btcpay-greenfield-2fa-bypass/poster.png">
+<link rel="icon" href="/images/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192x192.png">
+<link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+<link rel="preload" href="/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/style.css">
+<script src="/js/site.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"BTCPay Server 2FA Bypass Through the Greenfield API With a Stolen Password","description":"BTCPay Server's Greenfield API accepted a password without the TOTP code of an authenticator app, because its Basic Auth handler examined only a list of other credentials. Fixed in v2.4.2 (PR #7491). Lab reproduction, detection rules, PCAP.","url":"https://blog.al4n4n.com/btcpay-greenfield-2fa-bypass/","mainEntityOfPage":"https://blog.al4n4n.com/btcpay-greenfield-2fa-bypass/","datePublished":"2026-11-04T19:00:00.000Z","dateModified":"2026-11-04T19:00:00.000Z","author":{"@type":"Person","name":"Al4n \"Dadb0d\" 4n","url":"https://blog.al4n4n.com/about/"},"image":"https://blog.al4n4n.com/btcpay-greenfield-2fa-bypass/poster.png","keywords":"Vulnerability Analysis, Proof of Concept, BTCPay Server, Authentication Bypass, CWE-287, Two-Factor Authentication, Bitcoin, Lightning Network, API Security, Detection Rules","inLanguage":"en"}</script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4c280a5d2f064d3290f81891059072fc"}'></script>
+
+<meta name="generator" content="Hexo 8.1.1"><link rel="alternate" href="/atom.xml" title="Al4n4n's Blog" type="application/atom+xml">
+</head>
+<body>
+<header class="side">
+<div class="stay">
+  <a class="name" href="/"><img src="/images/logo.png" alt="" width="56" height="56">Al4n4n</a>
+  <p class="intro">I reproduce public security bugs, explain why they happen, and share a PoC that runs.</p>
+  <div class="tools">
+    <button type="button" data-open="search" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/></svg><span>Search</span><kbd>/</kbd></button>
+    <button type="button" class="theme" aria-label="Change between light and dark" title="Change between light and dark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/></svg></button>
+  </div>
+  <nav aria-label="Main">
+    <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Posts</a>
+    <a href="/categories/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.500V4h8.500l7.500 7.500-8.500 8.500z"/><circle cx="8.300" cy="8.300" r=".8" fill="currentColor"/></svg>Topics</a>
+    <a href="/about/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.200" r="3.700"/><path d="M4.800 20a7.200 7.200 0 0 1 14.400 0"/></svg>About</a>
+    <a target="_blank" rel="noopener" href="https://github.com/al4n4n/achilles-heel"><svg viewBox="0 0 24 24" aria-hidden="true" class="solid"><path d="M12 1.800a10.400 10.400 0 0 0-3.300 20.300c.5.1.7-.2.7-.5v-1.800c-2.900.6-3.500-1.400-3.500-1.400-.5-1.200-1.200-1.500-1.200-1.500-.9-.6.1-.6.1-.6 1 .1 1.600 1.100 1.600 1.100.9 1.600 2.400 1.100 3 .9.1-.7.4-1.100.7-1.400-2.300-.3-4.800-1.200-4.800-5.200 0-1.100.4-2.100 1.100-2.800-.1-.3-.5-1.300.1-2.800 0 0 .9-.3 2.900 1.100a10 10 0 0 1 5.200 0c2-1.400 2.900-1.100 2.900-1.100.6 1.500.2 2.500.1 2.800.7.7 1.100 1.700 1.100 2.800 0 4-2.500 4.900-4.800 5.200.4.3.7 1 .7 1.900v2.800c0 .3.2.6.7.5A10.400 10.400 0 0 0 12 1.800Z"/></svg>GitHub</a>
+    <a href="/atom.xml"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a8 8 0 0 1 8 8M5 4.500A14.500 14.500 0 0 1 19.500 19"/><circle cx="6.200" cy="17.800" r="1" fill="currentColor"/></svg>RSS</a>
+  </nav>
+  <nav class="contents" aria-label="On this page"><p>On this page</p><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#what-the-sources-say-and-what-i-tested"><span class="toc-text">What the sources say, and what I tested</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#the-sources-for-this-bug"><span class="toc-text">The sources for this bug</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#the-attacks-on-btcpay-server-used-a-different-vulnerability"><span class="toc-text">The attacks on BTCPay Server used a different vulnerability</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#what-i-tested"><span class="toc-text">What I tested</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#the-target-btcpay-server-and-its-greenfield-api"><span class="toc-text">The target: BTCPay Server and its Greenfield API</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#the-accounts-and-the-login-methods"><span class="toc-text">The accounts and the login methods</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#the-greenfield-api"><span class="toc-text">The Greenfield API</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#the-vulnerable-code"><span class="toc-text">The vulnerable code</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#the-handler-for-basic-authentication"><span class="toc-text">The handler for Basic authentication</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#what-the-login-page-in-the-browser-does"><span class="toc-text">What the login page in the browser does</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#what-istwofactorenabledasync-examines"><span class="toc-text">What IsTwoFactorEnabledAsync examines</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#which-versions-have-this-code"><span class="toc-text">Which versions have this code</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#the-conditions-of-the-attack"><span class="toc-text">The conditions of the attack</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#the-lab"><span class="toc-text">The lab</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#the-attack-step-by-step"><span class="toc-text">The attack, step by step</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#the-proof"><span class="toc-text">The proof</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#the-capture"><span class="toc-text">The capture</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#the-output-of-the-poc"><span class="toc-text">The output of the PoC</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#five-requests-one-after-the-other"><span class="toc-text">Five requests one after the other</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#the-negative-control"><span class="toc-text">The negative control</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#one-change-in-the-database-of-the-fixed-target"><span class="toc-text">One change in the database of the fixed target</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#the-output"><span class="toc-text">The output</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#what-this-work-shows-and-its-limits"><span class="toc-text">What this work shows, and its limits</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#detection"><span class="toc-text">Detection</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#the-suricata-rules-for-the-request"><span class="toc-text">The Suricata rules for the request</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#the-suricata-rule-for-the-answer"><span class="toc-text">The Suricata rule for the answer</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#the-sigma-rules-for-the-access-log"><span class="toc-text">The Sigma rules for the access log</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#the-fix"><span class="toc-text">The fix</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#what-the-fix-changes"><span class="toc-text">What the fix changes</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#the-second-change-basic-authentication-is-off-by-default"><span class="toc-text">The second change: Basic authentication is off by default</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#what-the-owner-of-a-server-must-do"><span class="toc-text">What the owner of a server must do</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#advisory-and-fix"><span class="toc-text">Advisory and fix</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#reproduce-it"><span class="toc-text">Reproduce it</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#references"><span class="toc-text">References</span></a></li></ol></nav>
+</div>
+</header>
+
+<main>
+<article class="text">
+<h1>BTCPay Server 2FA Bypass Through the Greenfield API With a Stolen Password</h1>
+<p class="info"><time datetime="2026-11-04T19:00:00.000Z">November 4, 2026</time><a href="/categories/Web-Apps/">Web Apps</a></p>
+<p>I turned on an authenticator app for an administrator account on a BTCPay Server 2.4.1 server in my lab. An authenticator app shows a new login code each 30 seconds on a phone. BTCPay Server is a payment server for Bitcoin that a shop operates itself. Then I sent one API request with only the email address and the password of this account. The server accepted the request with no code from the app, and it returned the data of the account.</p>
+<p>The bug has no CVE number. It is in the Greenfield API, which is the HTTP API of BTCPay Server. The bug type is an authentication bypass: the API examined the password, but it did not ask for the code from the app.</p>
+<p>The developer of the fix says that an attacker with the email address and the password of an account can use the complete API. I showed read requests as an administrator, which include the user list. I sent no request that changes data, and my lab server holds no payments and no money.</p>
+<p>The attack has these conditions:</p>
+<ul>
+<li>The server has a version from 2.3.0 to 2.4.1, by the source code. I tested only 2.4.1.</li>
+<li>The attacker knows the email address and the password of an account.</li>
+<li>The account has no other login credential, for example a security key (a hardware device for the login).</li>
+<li>The attacker can send requests to the API.</li>
+</ul>
+<p>Version 2.4.2 is the first version with the fix. If you operate BTCPay Server, <a href="/btcpay-greenfield-2fa-bypass/#the-fix">install the newest release</a>, because the later releases have more security fixes. Then change each password that a different person possibly knows.</p>
+<p>The repo has the PoC, the lab, a capture of the network traffic and rules that detect such requests: <a target="_blank" rel="noopener" href="https://github.com/al4n4n/achilles-heel/tree/main/btcpay-greenfield-2fa-bypass">al4n4n&#x2F;achilles-heel&#x2F;btcpay-greenfield-2fa-bypass</a>.</p>
+<span id="more"></span><dl class="summary"><div><dt>Effect</dt><dd>An attacker who has the email address and the password of an account can use the API without the one-time code of the authenticator app. The account must have no other login credential, for example a security key. I showed read requests as an administrator on version 2.4.1. Attackers stole money from servers with version 2.4.1 or earlier, but the developer of the fix said that those attacks did not use this bug.</dd></div><div><dt>Affected</dt><dd>BTCPay Server 2.3.0 to 2.4.1, by the source code. I tested only 2.4.1</dd></div><div><dt>Fixed</dt><dd>BTCPay Server 2.4.2 is the first version with the fix. Later releases have more security fixes, thus install the newest release (2.5.1 on 2026-12-28)</dd></div><div><dt>PoC</dt><dd><a target="_blank" rel="noopener" href="https://github.com/al4n4n/achilles-heel/tree/main/btcpay-greenfield-2fa-bypass">Code and lab on GitHub</a></dd></div></dl>
+
+<p>I did not discover this bug. Pull request #7491 of BTCPay Server says that the GitHub user benthecarman reported it. A pull request is a page on GitHub where a developer proposes a change of the source code. The GitHub user NicolasDorier wrote the fix. This post reproduces the public bug in a local lab.</p>
+<p><strong>Correction, 2026-12-29.</strong> These statements of the first version of this post were wrong, and this version corrects them. The sections below explain the names in this list:</p>
+<ol>
+<li><strong>The attacks.</strong> The first version said that attackers used this bug to take money from Lightning nodes, which are programs that hold money for Bitcoin payments. The developer of the fix said that the attacks did not use this bug. The section <em>The attacks on BTCPay Server used a different vulnerability</em> gives the sources.</li>
+<li><strong>The versions.</strong> The first version said that version 2.4.1 and all earlier versions have the bug. By the source code, the bug started with version 2.3.0. The section <em>Which versions have this code</em> gives the comparison.</li>
+<li><strong>The log line for nginx.</strong> The first version said that the file with the Sigma rules has the configuration line that the log of nginx needs. This line writes the complete <code>Authorization</code> header to the log, and this header contains the password of the user. Do not use this line. If you used it, your log can contain passwords of your users.</li>
+<li><strong>The proof for the authenticator app.</strong> The first version gave three values from the database as the proof that the authenticator app was on. The repo has no file with these values, and two of them do not show the state of the app. The section <em>What this work shows, and its limits</em> gives the reason.</li>
+<li><strong>The login page.</strong> The first version said that the login page in the browser uses the function <code>PasswordSignInAsync</code>. The login page of version 2.4.1 uses different functions. The section <em>What the login page in the browser does</em> shows them.</li>
+<li><strong>The check in the API code.</strong> The first version said that this check finds only security keys. The check finds each entry of the credential list, and this list also contains other types of credentials.</li>
+<li><strong>The message of the fixed server.</strong> The first version said that the fix introduced the text of this message. Version 2.4.1 already has the same text, for example for an account with a security key.</li>
+<li><strong>The test of the rules.</strong> The first version said that all Suricata rules gave an alert on the capture in the repo. The README of the repo says this only for two of the three rules. For the third rule, it names a different capture, which is not in the repo.</li>
+<li><strong>The number of servers.</strong> The first version said that more than 30,000 servers operate BTCPay Server. I found no source for this number.</li>
+<li><strong>NBXplorer.</strong> The first version said that the update requires NBXplorer 2.6.10. NBXplorer is the program that BTCPay Server uses to follow the Bitcoin network. The release note of version 2.4.2 only recommends this version, to people who integrate BTCPay Server in their own systems.</li>
+<li><strong>The advice of the project.</strong> The first version said that an advisory of the project tells users to replace three types of secrets after this bug. The advice of the project is about a different vulnerability. The section <em>What the owner of a server must do</em> gives this advice.</li>
+</ol>
+<h2 id="what-the-sources-say-and-what-i-tested"><a href="#what-the-sources-say-and-what-i-tested" class="headerlink" title="What the sources say, and what I tested"></a>What the sources say, and what I tested</h2><h3 id="the-sources-for-this-bug"><a href="#the-sources-for-this-bug" class="headerlink" title="The sources for this bug"></a>The sources for this bug</h3><p>The BTCPay Server project is the group of developers that makes BTCPay Server. In this post, the project is this group.</p>
+<p>The sources use these terms. The sections below explain the other terms.</p>
+<ul>
+<li><strong>Second factor.</strong> Some logins need the password and one more proof. This second proof is the second factor. The short name of such a login is 2FA, for two-factor authentication.</li>
+<li><strong>Authenticator app and TOTP.</strong> An authenticator app is a program on a phone that shows a new code of 6 digits each 30 seconds. The app and the server have the same secret key, and each of them calculates the code from this key and the time. The name of this method is TOTP, for time-based one-time password. In this post, the one-time code is this code of 6 digits.</li>
+<li><strong>Security key and FIDO2.</strong> A security key is a small hardware device that proves the login with a signature. FIDO2 is the standard for such devices.</li>
+<li><strong>Passkey.</strong> A passkey is a key on a device of the user that replaces the password.</li>
+<li><strong>Basic authentication.</strong> Basic authentication is a standard login method of HTTP. The client sends the user name and the password in a header of each request. The section <em>The Greenfield API</em> explains it.</li>
+<li><strong>Security advisory.</strong> A security advisory is a public notice about a vulnerability and its fix.</li>
+</ul>
+<p>Three public pages of the project are the sources for this bug:</p>
+<ul>
+<li><strong><a target="_blank" rel="noopener" href="https://github.com/btcpayserver/btcpayserver/pull/7491">PR #7491</a></strong>, with the title “Fix: TOTP 2FA bypass via Greenfield Basic auth”. PR is short for pull request. The project accepted this change on 2026-08-04. This change is the fix.</li>
+<li><strong><a target="_blank" rel="noopener" href="https://github.com/btcpayserver/btcpayserver/pull/7492">PR #7492</a></strong>, with the title “Disable Greenfield Basic Auth by default after 5 min of user creation”. The project accepted this change on 2026-08-05. This change does not repair the bug. It turns Basic authentication off by default, thus it makes the bug more difficult to use.</li>
+<li><strong><a target="_blank" rel="noopener" href="https://github.com/btcpayserver/btcpayserver/releases/tag/v2.4.2">The release note of version 2.4.2</a></strong>, with the date 2026-08-07. It lists the two changes.</li>
+</ul>
+<p>PR #7491 says these things, which I give in my words:</p>
+<ul>
+<li>A user was able to go around the second factor through the Greenfield API, if the second factor was an authenticator app.</li>
+<li>The API code had one check for a second factor, and this check looked only at the list of FIDO2 credentials of the account. An authenticator app is not in this list. Thus a user with only an authenticator app was able to call the complete API with the email address and the password.</li>
+<li>The API gave such a request the permission <code>unrestricted</code>. The section <em>The Greenfield API</em> explains this permission.</li>
+<li>The login page in the browser asked the same user for the second factor correctly.</li>
+<li>The API still had a limit for the number of requests, thus an attacker was not able to try many passwords quickly.</li>
+</ul>
+<p>I found no CVE number and no security advisory for this bug on 2026-12-28. I looked at the security advisories of the project on GitHub and at the public advisory list of the project. The two lists were empty on that day. The project gives no severity score for this bug.</p>
+<h3 id="the-attacks-on-btcpay-server-used-a-different-vulnerability"><a href="#the-attacks-on-btcpay-server-used-a-different-vulnerability" class="headerlink" title="The attacks on BTCPay Server used a different vulnerability"></a>The attacks on BTCPay Server used a different vulnerability</h3><p>Attackers stole money from servers with BTCPay Server 2.4.1 or earlier. Two pages of the project report these attacks. Four names of these pages need an explanation:</p>
+<ul>
+<li><strong>Lightning</strong> is a payment network that uses Bitcoin. A Lightning node is a program that sends and receives payments in this network, and it holds money.</li>
+<li><strong>LND</strong> is one such program.</li>
+<li><strong>A macaroon file</strong> is a file with a secret that gives access to an LND node.</li>
+<li><strong>A wallet</strong> holds the keys for the money of its owner.</li>
+</ul>
+<p>The first page is the <a target="_blank" rel="noopener" href="https://blog.btcpayserver.org/security-advisory-btcpay-server-2-4-2/">security advisory</a> of 2026-08-07, the day of version 2.4.2. It says that “an unauthenticated remote attacker” was able to get the macaroon files of LND. With such a file, a person can control the LND node and move its money. The advisory confirms that attackers used that vulnerability and that they stole money. The record <a target="_blank" rel="noopener" href="https://www.cve.org/CVERecord?id=CVE-2026-119757">CVE-2026-119757</a> describes the same vulnerability: an attacker with no login gets the macaroon files of LND.</p>
+<p>The second page is a <a target="_blank" rel="noopener" href="https://blog.btcpayserver.org/btcpay-server-security-incident-2-4-1-and-earlier/">page of 2026-11-02</a>. It says that the project got reports on 2026-11-01 about money that attackers stole from wallets on BTCPay Server. It says that these attacks were on servers with version 2.4.1 or earlier. It also says that these attackers used the vulnerability that version 2.4.2 fixed, with a different method. The page does not describe this method. It links the security advisory for that vulnerability, and it does not name the bug of this post.</p>
+<p>The release note of version 2.4.2 says that the release fixes “a critical vulnerability that is being actively exploited”. The same note also lists the fix for the bug of this post. It does not say which change of the release is the fix for the critical vulnerability. Some news articles of August 2026 connect the attacks with the bug of this post.</p>
+<p>The developer of the fix said that this connection is not correct. An <a target="_blank" rel="noopener" href="https://en.cryptonomist.ch/2026/08/08/btcpay-server-vulnerability/">article of The Cryptonomist</a> of 2026-08-08 reports his answer. By this article, a user wrote that the attacks used the bypass of the second factor. The developer, Nicolas Dorier, answered that this bug “isn’t the critical bug in question”.</p>
+<p>The pages of the project agree with this answer. The attacker of the advisory and of the CVE record has no login. The bug of this post needs the email address and the password of an account.</p>
+<p>Thus I know no attack that used the bug of this post. I did not examine the vulnerability of the advisory. The advisory does not give its technical details, and I did not look for its fix in the other changes of version 2.4.2.</p>
+<h3 id="what-i-tested"><a href="#what-i-tested" class="headerlink" title="What I tested"></a>What I tested</h3><p>I reproduced the bug on the Docker image of BTCPay Server 2.4.1, over HTTP. A Docker image is a package with a program and all its files, and the project publishes one for each release. The repo has four programs:</p>
+<ul>
+<li><code>setup.py</code> starts the lab. The lab has a server with version 2.4.1 and a server with version 2.4.2. In this post, these two servers are the vulnerable target and the fixed target.</li>
+<li><code>poc.py</code> is the PoC. It sends the request with only the email address and the password, and then four more read requests.</li>
+<li><code>check.py</code> sends two test requests to one server and reports a result.</li>
+<li><code>verify.py</code> sends the first request of the PoC some times, and one request for the user list. Then it sends the first request to the fixed target.</li>
+</ul>
+<p>The programs <code>poc.py</code>, <code>check.py</code> and <code>verify.py</code> do not examine if the account has a second factor. They report a bypass each time that the server answers HTTP 200. Thus the state of the account comes only from the steps of <code>setup.py</code>, and not from the output of these three programs.</p>
+<p>I got these results:</p>
+<ul>
+<li>The vulnerable target accepted a request with only the email address and the password of the lab account. The lab account is the administrator account that <code>setup.py</code> makes. The answer was HTTP 200 with the data of this account.</li>
+<li>With the same email address and password, the vulnerable target returned the user list of the server.</li>
+<li>The fixed target refused the first request with HTTP 401.</li>
+</ul>
+<p>My results have these limits:</p>
+<ul>
+<li>The repo has one capture of the attack, and it has no log file of a run. The section <em>What this work shows, and its limits</em> tells which results have a file.</li>
+<li>The repo has no file that shows that the authenticator app was on for the lab account of the vulnerable target.</li>
+<li>The PoC sends only read requests, because its purpose is to show the access and to change nothing. I did not change data through the API.</li>
+<li>The lab has no store, no wallet and no Lightning node. A store is the object in BTCPay Server that holds the data of one shop.</li>
+<li>I tested only version 2.4.1 and version 2.4.2, and only an administrator account.</li>
+</ul>
+<h2 id="the-target-btcpay-server-and-its-greenfield-api"><a href="#the-target-btcpay-server-and-its-greenfield-api" class="headerlink" title="The target: BTCPay Server and its Greenfield API"></a>The target: BTCPay Server and its Greenfield API</h2><h3 id="the-accounts-and-the-login-methods"><a href="#the-accounts-and-the-login-methods" class="headerlink" title="The accounts and the login methods"></a>The accounts and the login methods</h3><p>BTCPay Server is an open source program. A shop installs it on its own server, and it makes invoices and receives payments in Bitcoin. In the program, a store holds the data of one shop, for example its invoices and its wallets. The owner and the employees of the shop have accounts on this server. An account with the role <code>ServerAdmin</code> is an administrator of the complete server.</p>
+<p>BTCPay Server is a C# program on the framework ASP.NET Core. ASP.NET Core Identity is the part of this framework that stores the accounts and examines the passwords.</p>
+<p>BTCPay Server 2.4.1 sets the user name of a new account to its email address. This code is in <code>BTCPayServer/Controllers/UIAccountController.cs</code>, line 549, for the registration page. For an account that the API makes, it is in <code>BTCPayServer/Controllers/GreenField/GreenfieldUsersController.cs</code>, line 351. I did not examine an account from an older version, or an account after a change of its email address.</p>
+<p>Version 2.4.1 keeps the second factors of an account in two places:</p>
+<ul>
+<li><strong>The authenticator app.</strong> The field <code>AuthenticatorEnabled</code> of the account says if the app is on. In the browser, the server asks for the one-time code after the password.</li>
+<li><strong>The credential list.</strong> In this post, the credential list is the list <code>Fido2Credentials</code> of the account. The file <code>BTCPayServer.Data/Data/Fido2Credential.cs</code> of version 2.4.1 gives three types of entries, in lines 21 to 29.</li>
+</ul>
+<p>The three types of entries in the credential list are:</p>
+<ul>
+<li><strong><code>FIDO2</code></strong>, a security key.</li>
+<li><strong><code>LNURLAuth</code></strong>, an LNURL-auth key. LNURL-auth is a public login method in which a Lightning wallet proves the login with a signature.</li>
+<li><strong><code>Passkey</code></strong>, a passkey. A passkey replaces the password, and the source code of version 2.4.1 does not count it as a second factor.</li>
+</ul>
+<p>The difference between the two places is the cause of the bug. The API code of version 2.4.1 looked only at the credential list, and the authenticator app is not an entry in this list. The section <em>The vulnerable code</em> shows this code.</p>
+<p>The login page of version 2.4.1 has one more login method, the login code. I did not examine this method, and it is not a part of this bug.</p>
+<h3 id="the-greenfield-api"><a href="#the-greenfield-api" class="headerlink" title="The Greenfield API"></a>The Greenfield API</h3><p>The Greenfield API is the HTTP API of BTCPay Server. Its addresses start with <code>/api/v1/</code>. The API documentation of version 2.4.1 has groups of requests for stores, invoices, wallets, users, API keys and Lightning nodes. Thus a program can do the work of the shop through this API, with no browser.</p>
+<p>The API documentation gives two methods to prove who sends a request:</p>
+<ul>
+<li><strong>An API key.</strong> A user makes an API key in the account pages, and selects the permissions of the key. The client sends the key in the header <code>Authorization: token &lt;key&gt;</code>.</li>
+<li><strong>Basic authentication.</strong> The client sends the user name and the password of the account in the header <code>Authorization: Basic &lt;text&gt;</code>.</li>
+</ul>
+<p>Basic authentication is a standard method of HTTP (RFC 7617). The client writes the user name, a colon and the password as one text. Then it changes this text into Base64, and puts the result in the header. Base64 is a way to write bytes as letters and digits. It is not encryption: each person who has the Base64 text can get the password back.</p>
+<p>Two properties of Basic authentication are important for this bug. The first property is that the header has only a user name and a password. The standard has no field for a one-time code. The second property is that the client sends the header in each request, and there is no second step.</p>
+<p>Thus a server that wants a second factor has two possibilities with Basic authentication. The first possibility is to read the one-time code from an additional header, which is not a part of the standard. The programs <a target="_blank" rel="noopener" href="https://docs.gitea.com/development/api-usage">Gitea</a> and <a target="_blank" rel="noopener" href="https://forgejo.org/docs/latest/user/api-usage/">Forgejo</a> do this, as their API documentation says. The second possibility is to refuse Basic authentication for an account that has a second factor. The code of BTCPay Server 2.4.1 for Basic authentication reads only the <code>Authorization</code> header. Thus BTCPay Server 2.4.1 has only the second possibility.</p>
+<p>The API documentation of version 2.4.1 also says which permissions a request with Basic authentication gets. It says that this method “implicitly provides you with the <code>unrestricted</code> permission”. The documentation does not explain this permission more. But it says that an API key has a list of permissions, and that this list can only limit what its user can do. A request with Basic authentication has no such list.</p>
+<p>Thus my conclusion is that <code>unrestricted</code> means all the permissions that the account has. For an administrator, these are the permissions for the complete server. My test agrees with this conclusion. The request got the user list, and the documentation says that only an administrator has the permission for this list.</p>
+<h2 id="the-vulnerable-code"><a href="#the-vulnerable-code" class="headerlink" title="The vulnerable code"></a>The vulnerable code</h2><h3 id="the-handler-for-basic-authentication"><a href="#the-handler-for-basic-authentication" class="headerlink" title="The handler for Basic authentication"></a>The handler for Basic authentication</h3><p>In ASP.NET Core, an authentication handler is a class that examines a request and decides who the user is. BTCPay Server 2.4.1 has two such handlers for the Greenfield API: one for API keys and one for Basic authentication. The file <code>BTCPayServer.Abstractions/Constants/AuthenticationSchemes.cs</code> names them in line 12, with the common name <code>Greenfield</code>. In this post, the handler is the class for Basic authentication.</p>
+<p>The handler is in the file <a target="_blank" rel="noopener" href="https://github.com/btcpayserver/btcpayserver/blob/v2.4.1/BTCPayServer/Security/GreenField/BasicAuthenticationHandler.cs"><code>BTCPayServer/Security/GreenField/BasicAuthenticationHandler.cs</code></a>. Its function is <code>HandleAuthenticateAsync</code>. ASP.NET Core calls this function for a request to an address that names <code>Greenfield</code> in its <code>[Authorize]</code> attribute. Each of the five addresses of my PoC has this attribute. I did not examine the other addresses of the API.</p>
+<p>Lines 36 to 55 read the <code>Authorization</code> header, decode the Base64 text and divide it at each colon. The first part is the variable <code>username</code>, and the second part is the variable <code>password</code>. If the header does not start with <code>Basic </code>, the handler does nothing. If the header has an incorrect format, the handler refuses the request. The handler reads no other header.</p>
+<p>The code below is lines 57 to 60 and lines 71 to 77 of version 2.4.1. <code>[...]</code> shows where I removed lines 61 to 70:</p>
+<pre><code class="highlight csharp">            <span class="keyword">var</span> user = <span class="keyword">await</span> userManager.Users
+                .Include(applicationUser =&gt; applicationUser.Fido2Credentials)
+                .FirstOrDefaultAsync(applicationUser =&gt;
+                    applicationUser.NormalizedUserName == userManager.NormalizeName(username));
+[...]
+            <span class="keyword">var</span> loggingContext = <span class="keyword">new</span> UserService.CanLoginContext(user, baseUrl: Request.GetRequestBaseUrl());
+            <span class="keyword">if</span> (!<span class="keyword">await</span> userService.CanLogin(loggingContext))
+            &#123;
+                <span class="keyword">return</span> Fail(<span class="string">$&quot;Basic authentication failed: <span class="subst">&#123;loggingContext.Failures[<span class="number">0</span>].Text.Value&#125;</span>&quot;</span>);
+            &#125;
+            <span class="keyword">if</span> (user <span class="keyword">is</span> <span class="literal">null</span>)
+                <span class="keyword">return</span> Fail(<span class="string">$&quot;Basic authentication failed&quot;</span>);</code></pre>
+
+<p>This code does three steps:</p>
+<ol>
+<li><strong>Lines 57 to 60</strong> look for the account with this user name. They also get the credential list of the account from the database.</li>
+<li><strong>The lines that I removed</strong> are a rate limit. A rate limit is a maximum number of requests in a time. The handler counts the requests for the IP address of the client. If this client sent too many requests, the handler refuses the request. This check does not stop the attack, because the attack needs only one request.</li>
+<li><strong>Lines 71 to 77</strong> call <code>CanLogin</code>. This function is in <code>BTCPayServer/Services/UserService.cs</code>, lines 138 to 167. In this file, the function refuses the request in five cases. The list below gives them.</li>
+</ol>
+<p>The five cases of <code>CanLogin</code> in this file are:</p>
+<ul>
+<li>There is no such account.</li>
+<li>The server requires a confirmed email address, and the user did not confirm it.</li>
+<li>The account has no password.</li>
+<li>The server requires an approval, and no administrator approved the account.</li>
+<li>The account has a lock at this time.</li>
+</ul>
+<p>The server locks an account for some minutes after some incorrect passwords. The test for a lock is in <code>BTCPayServer.Data/Data/ApplicationUser.cs</code>, lines 39 to 41.</p>
+<p>A plugin can add more cases to <code>CanLogin</code>. One example in the source code of version 2.4.1 is the plugin Monetization. It adds three cases about the subscription of the user, in <code>BTCPayServer/Plugins/Monetization/MonetizationLoginExtension.cs</code>, lines 28 to 51. I did not examine other plugins.</p>
+<p>None of the three steps reads the state of the authenticator app. The five cases, and the three cases of the plugin Monetization, also do not read it.</p>
+<p>The code below is lines 78 to 95, directly after the first part. The <code>// &lt;--</code> comments are mine:</p>
+<pre><code class="highlight csharp"><span class="keyword">if</span> (user.Fido2Credentials.Any())                    <span class="comment">// &lt;-- the only check for a second factor</span>
+&#123;
+    <span class="keyword">return</span> Fail(<span class="string">&quot;Cannot use Basic authentication when multi-factor is enabled.&quot;</span>);
+&#125;
+<span class="keyword">var</span> result = <span class="keyword">await</span> signInManager.CheckPasswordSignInAsync(user, password, <span class="literal">true</span>);   <span class="comment">// &lt;-- examines the password</span>
+<span class="keyword">if</span> (!result.Succeeded)
+    <span class="keyword">return</span> Fail(result.ToString());
+<span class="keyword">var</span> claims = <span class="keyword">new</span> List&lt;Claim&gt;()
+&#123;
+    <span class="keyword">new</span> Claim(identityOptions.CurrentValue.ClaimsIdentity.UserIdClaimType, user.Id),
+    <span class="keyword">new</span> Claim(GreenfieldConstants.ClaimTypes.Permission,
+        Permission.Create(Policies.Unrestricted).ToString())
+&#125;;
+claims.AddRange((<span class="keyword">await</span> userManager.GetRolesAsync(user)).Select(s =&gt; <span class="keyword">new</span> Claim(identityOptions.CurrentValue.ClaimsIdentity.RoleClaimType, s)));
+
+<span class="keyword">return</span> AuthenticateResult.Success(<span class="keyword">new</span> AuthenticationTicket(
+    <span class="keyword">new</span> ClaimsPrincipal(<span class="keyword">new</span> ClaimsIdentity(claims, GreenfieldConstants.AuthenticationType)),
+    GreenfieldConstants.AuthenticationType));</code></pre>
+
+<p>This code does three more steps:</p>
+<ol>
+<li><strong>Line 78 has the bug.</strong> <code>user.Fido2Credentials.Any()</code> is true if the credential list has one entry or more. Then the handler refuses the request, with a message about multi-factor. In this message, multi-factor means a login with a second factor. This line is the only line of the handler that looks for a second factor. The authenticator app is not in the credential list, thus this line does not see it.</li>
+<li><strong>Line 82</strong> examines the password with <code>CheckPasswordSignInAsync</code>, a function of ASP.NET Core Identity. The third argument <code>true</code> tells the function to count incorrect passwords and to lock the account after too many of them. If the password is correct, the function returns a success. It does not ask for a second factor.</li>
+<li><strong>Lines 85 to 95</strong> accept the request. A claim is one statement about the user that later code reads. The handler makes one claim with the ID of the account and one claim with the permission <code>unrestricted</code>. It also makes one claim for each role of the account.</li>
+</ol>
+<p>Thus an account that has only an authenticator app passes line 78, because its credential list is empty. Line 82 then needs only the password. No line between the header and the success asks for the one-time code.</p>
+<p>I read the function <code>CheckPasswordSignInAsync</code> in the source code of ASP.NET Core at the tag v10.0.0, in <code>src/Identity/Core/src/SignInManager.cs</code>, lines 448 to 510. ASP.NET Core is a part of .NET, and BTCPay Server 2.4.1 is a program for .NET 10, as its file <code>Build/Common.csproj</code> says. The tag v10.0.0 is the first release of ASP.NET Core 10. I did not examine which later patch version of .NET 10 is in the Docker image. Thus the code in the image can have small differences from the code that I read. The result of my test agrees with the code that I read.</p>
+<h3 id="what-the-login-page-in-the-browser-does"><a href="#what-the-login-page-in-the-browser-does" class="headerlink" title="What the login page in the browser does"></a>What the login page in the browser does</h3><p>The login page in the browser uses different code. It is the function <code>Login</code> in <code>BTCPayServer/Controllers/UIAccountController.cs</code>. The code below is lines 177 to 183 and lines 213 to 227 of version 2.4.1. <code>[...]</code> shows where I removed lines:</p>
+<pre><code class="highlight csharp">            <span class="keyword">if</span> (model.Method == <span class="string">&quot;Password&quot;</span>)
+            &#123;
+                user = <span class="keyword">await</span> userManager.FindByEmailAsync(model.Email ?? <span class="string">&quot;&quot;</span>);
+                success = user <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">null</span> &amp;&amp; <span class="keyword">await</span> userManager.CheckPasswordAsync(user, model.Password ?? <span class="string">&quot;&quot;</span>);
+                <span class="keyword">if</span> (!success &amp;&amp; user <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">null</span> &amp;&amp; !user.IsDisabledTemporarily)
+                    <span class="keyword">await</span> userManager.AccessFailedAsync(user);
+            &#125;
+[...]
+            <span class="keyword">else</span> <span class="keyword">if</span> (model.Method == <span class="string">&quot;Password&quot;</span>)
+            &#123;
+                <span class="comment">// The password has already been checked.</span>
+                <span class="keyword">var</span> hasTwofactor = <span class="keyword">await</span> signInManager.IsTwoFactorEnabledAsync(user);   <span class="comment">// &lt;-- the check that the handler does not have</span>
+                <span class="keyword">if</span> (hasTwofactor)
+                &#123;
+                    session.Store(HttpContext.Session);
+                    <span class="keyword">await</span> signInManager.TwoFactorSignInAsync(user);
+                    <span class="keyword">return</span> RedirectToSecondaryLogin();
+                &#125;
+                <span class="keyword">else</span>
+                &#123;
+                    <span class="keyword">return</span> <span class="keyword">await</span> RedirectLoginSuccess(user, session);
+                &#125;
+            &#125;</code></pre>
+
+<p>The first part examines the password. The lines that I removed, lines 184 to 212, do four things:</p>
+<ul>
+<li>They handle a login with a login code.</li>
+<li>They refuse an account with a temporary lock.</li>
+<li>They refuse an incorrect login.</li>
+<li>They finish a login with a passkey or with a login code directly. I did not examine these two login methods.</li>
+</ul>
+<p>The second part is for a login with a password, and it calls <code>IsTwoFactorEnabledAsync</code>. If the result is true, the code does not finish the login. The function <code>TwoFactorSignInAsync</code> of BTCPay Server only stores the ID of the user for the next step. This function is in <code>BTCPayServer/UserManagerExtensions.cs</code>, lines 36 to 42. Then the browser goes to the page <code>/login/second-login</code>, and this page asks for the second factor.</p>
+<p>Thus, in this code, a login with a password finishes directly only for an account with no second factor.</p>
+<h3 id="what-istwofactorenabledasync-examines"><a href="#what-istwofactorenabledasync-examines" class="headerlink" title="What IsTwoFactorEnabledAsync examines"></a>What <code>IsTwoFactorEnabledAsync</code> examines</h3><p><code>IsTwoFactorEnabledAsync</code> is a function of ASP.NET Core Identity. The code below is the full function, from <code>src/Identity/Core/src/SignInManager.cs</code> at the tag v10.0.0, lines 1197 to 1200:</p>
+<pre><code class="highlight csharp"><span class="function"><span class="keyword">public</span> <span class="keyword">virtual</span> <span class="keyword">async</span> Task&lt;<span class="built_in">bool</span>&gt; <span class="title">IsTwoFactorEnabledAsync</span>(<span class="params">TUser user</span>)</span>
+    =&gt; UserManager.SupportsUserTwoFactor &amp;&amp;
+    <span class="keyword">await</span> UserManager.GetTwoFactorEnabledAsync(user) &amp;&amp;
+    (<span class="keyword">await</span> UserManager.GetValidTwoFactorProvidersAsync(user)).Count &gt; <span class="number">0</span>;</code></pre>
+
+<p>The function is true only if three conditions are true:</p>
+<ol>
+<li>The user store has support for two factors. The user store is the code that reads and writes the accounts in the database. I did not read this code in BTCPay Server.</li>
+<li>The field <code>TwoFactorEnabled</code> of the account is true. The next paragraph shows that this field is true for each account of version 2.4.1.</li>
+<li>One provider or more says yes for this account. A provider is a class for one type of second factor.</li>
+</ol>
+<p>In BTCPay Server 2.4.1, the field <code>TwoFactorEnabled</code> does not show if an account has a second factor. The constructor of the account class sets this field to true for each new account object. This code is in <code>BTCPayServer.Data/Data/ApplicationUser.cs</code>, lines 13 to 16. For the accounts that were in the database before version 2.4.0, the database change of version 2.4.0 sets the field to true. This code is in <code>BTCPayServer.Data/Migrations/20260525115757_passkey.cs</code>, lines 37 to 39.</p>
+<p>Thus the providers make the decision. BTCPay Server 2.4.1 sets its providers in <code>BTCPayServer/Hosting/Startup.cs</code>, lines 104 to 110. Line 106 adds the four default providers of ASP.NET Core Identity. The next lines replace two of them and add two more. The table below gives all six providers:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>It says yes if</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Authenticator app, from BTCPay Server</td>
+<td><code>AuthenticatorEnabled</code> is true, and the account has a secret key for the app</td>
+<td><code>BTCPayServer/Security/BTCPayAuthenticatorTokenProvider.cs</code>, lines 9 and 10</td>
+</tr>
+<tr>
+<td>Credential list, from BTCPay Server</td>
+<td>The list has a security key or an LNURL-auth key. A passkey does not count</td>
+<td><code>BTCPayServer/Fido2/Fido2TokenProvider.cs</code>, lines 16 to 21</td>
+</tr>
+<tr>
+<td>Email, from BTCPay Server</td>
+<td>Never</td>
+<td><code>BTCPayServer/Security/DisabledEmailTokenProvider.cs</code>, lines 9 to 14</td>
+</tr>
+<tr>
+<td>Invitation, from BTCPay Server</td>
+<td>Never, because it uses the code of the data protection provider</td>
+<td><code>BTCPayServer/Security/InvitationTokenProvider.cs</code></td>
+</tr>
+<tr>
+<td>Phone, default</td>
+<td>The account has a confirmed phone number</td>
+<td>ASP.NET Core v10.0.0, <code>PhoneNumberTokenProvider.cs</code>, lines 30 to 37</td>
+</tr>
+<tr>
+<td>Data protection, default</td>
+<td>Never</td>
+<td>ASP.NET Core v10.0.0, <code>DataProtectorTokenProvider.cs</code>, lines 187 to 190</td>
+</tr>
+</tbody></table></div>
+<p>Thus three providers can say yes: the authenticator app, the credential list and the phone. I did not examine if an account of BTCPay Server can have a confirmed phone number. <code>Startup.cs</code> and the three provider files of the first three rows are the same in version 2.4.1 and in version 2.4.2.</p>
+<p>Thus the login page in the browser knows the authenticator app and the credential list as second factors. The handler of the API knew only the credential list. This difference is the bug.</p>
+<h3 id="which-versions-have-this-code"><a href="#which-versions-have-this-code" class="headerlink" title="Which versions have this code"></a>Which versions have this code</h3><p>I compared the handler in the release tags of the source code from v2.2.0 to v2.5.1. The table below gives the result:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Release tags</th>
+<th>Password function in the handler</th>
+<th>Check for a second factor in the handler</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>v2.2.0 and v2.2.1</td>
+<td><code>PasswordSignInAsync</code></td>
+<td>In <code>PasswordSignInAsync</code>, and then <code>Fido2Credentials.Any()</code></td>
+</tr>
+<tr>
+<td>v2.3.0 to v2.3.9, v2.4.0 and v2.4.1</td>
+<td><code>CheckPasswordSignInAsync</code></td>
+<td>Only <code>Fido2Credentials.Any()</code></td>
+</tr>
+<tr>
+<td>v2.4.2 to v2.4.7, v2.5.0 and v2.5.1</td>
+<td><code>CheckPasswordSignInAsync</code></td>
+<td><code>IsTwoFactorEnabledAsync</code></td>
+</tr>
+</tbody></table></div>
+<p>The second row is the code with the bug. These are 12 release tags: the 10 tags from v2.3.0 to v2.3.9, and the tags v2.4.0 and v2.4.1.</p>
+<p>The tags v2.2.0 and v2.2.1 call a different function, <code>PasswordSignInAsync</code>. These two versions are programs for .NET 8, as their file <code>Build/Common.csproj</code> says. Thus I read this function in ASP.NET Core at the tag v8.0.0, in <code>src/Identity/Core/src/SignInManager.cs</code>.</p>
+<p>The function <code>PasswordSignInAsync</code> examines the password, and then it calls <code>SignInOrTwoFactorAsync</code> in line 339. That function calls <code>IsTwoFactorEnabledAsync</code> in line 821. If the account has a second factor, the result is <code>TwoFactorRequired</code> in line 840, which is not a success. The only exception is a browser that the server remembers from an earlier login with the second factor (line 823).</p>
+<p>Thus, by the source code, the handler of v2.2.0 and v2.2.1 refuses an account with an authenticator app. Version 2.3.0 changed the call to <code>CheckPasswordSignInAsync</code>. This function examines only the password, and it does not make this check. The check of the credential list stayed in the handler, but it does not see an authenticator app. Thus, by the source code, the bug started with version 2.3.0. I did not examine why the project changed the function.</p>
+<p>The 2.3 releases changed from .NET 8 to .NET 10: v2.3.5 is for .NET 8, and v2.3.9 is for .NET 10. Thus I read <code>CheckPasswordSignInAsync</code> in the two versions of ASP.NET Core, v8.0.0 (lines 374 to 420) and v10.0.0. In the two versions, it returns a success for a correct password.</p>
+<p>The last row has the fix. It is also in the newest release: in version 2.5.1, line 80 of the handler calls <code>IsTwoFactorEnabledAsync</code>.</p>
+<p>This comparison has limits. I tested only version 2.4.1 and version 2.4.2. For v2.2.0 and v2.2.1, I did not read the code that turns the authenticator app on. I did not examine the versions before 2.2.0. The release note of version 2.4.2 gives no range of affected versions for this bug.</p>
+<h2 id="the-conditions-of-the-attack"><a href="#the-conditions-of-the-attack" class="headerlink" title="The conditions of the attack"></a>The conditions of the attack</h2><p>I followed a request through the handler of version 2.4.1, from the header to the success. These are the conditions that I found in the handler and in the file of <code>CanLogin</code>:</p>
+<ol>
+<li><strong>The server has the code with the bug.</strong> By the source code, these are the versions 2.3.0 to 2.4.1. I tested only 2.4.1.</li>
+<li><strong>The attacker knows the user name and the password of an account.</strong> For a new account of version 2.4.1, the user name is the email address. The bug does not give the password to the attacker. The attacker must get it in a different way.</li>
+<li><strong>The password has no colon.</strong> The handler of version 2.4.1 divides the decoded text at each colon, and it uses only the second part as the password. This code is in lines 46 to 49. Thus Basic authentication fails for a password with a colon. The release note of version 2.4.6 names a correction for this.</li>
+<li><strong>The credential list of the account is empty.</strong> The account has no security key, no LNURL-auth key and no passkey. With one such entry, line 78 refuses the request.</li>
+<li><strong>The account can log in.</strong> It passes the five cases of <code>CanLogin</code>. Thus the account has a password and no lock, and it has the confirmation and the approval that the server requires.</li>
+<li><strong>The client is below the rate limit.</strong> The server limits the number of logins in one minute for one IP address, and it locks an account after some incorrect passwords. These two limits make it slow to try many passwords. They do not stop an attacker who knows the correct password, because one request is sufficient.</li>
+<li><strong>The attacker can send HTTP requests to an API address that uses the handler.</strong></li>
+</ol>
+<p>I did not examine plugins. A plugin that adds a case to <code>CanLogin</code> can add a condition.</p>
+<p>Five things are not conditions:</p>
+<ul>
+<li><strong>The account does not have to be an administrator.</strong> The handler accepts each account that passes the seven conditions. The role of the account only decides which requests the API permits later. I tested only an administrator account.</li>
+<li><strong>The authenticator app does not have to be on.</strong> An account with no second factor also passes the handler, but then there is no second factor to go around. For the same reason, an HTTP 200 answer alone does not show a bypass. It shows a bypass only if the account has an authenticator app.</li>
+<li><strong>No option of the server must be on.</strong> The handler of version 2.4.1 reads no option that turns Basic authentication on or off. I examined only the handler for such an option, and no other part of the server.</li>
+<li><strong>The address of my PoC is not a condition.</strong> My PoC used <code>/api/v1/users/me</code> for the first request. The handler does not read the address of the request. Each of the five addresses of my PoC uses the handler, and I examined no other address.</li>
+<li><strong>Plain HTTP is not a condition.</strong> My PoC used plain HTTP, because the lab has no HTTPS. HTTPS encrypts the connection, and the server gets the same <code>Authorization</code> header. Thus a server with HTTPS can also be vulnerable. I did not test HTTPS.</li>
+</ul>
+<h2 id="the-lab"><a href="#the-lab" class="headerlink" title="The lab"></a>The lab</h2><p><code>setup.py</code> starts three Docker containers: one PostgreSQL container and two BTCPay Server containers. A Docker container is a program that runs from a Docker image, apart from the other programs of the machine. The PostgreSQL container has two databases, <code>btcpay241</code> for the vulnerable target and <code>btcpay242</code> for the fixed target. Thus a change in the database of one target does not change the other target.</p>
+<p>The two BTCPay Server images are <code>btcpayserver/btcpayserver:2.4.1</code> and <code>btcpayserver/btcpayserver:2.4.2</code>. Version 2.4.2 is the first version with the fix.</p>
+<p>For each of the two targets, <code>setup.py</code> prepares the lab account through the web pages of the server, as a browser does:</p>
+<ol>
+<li>It registers the account <code>admin@lab.local</code> with the password <code>Lab-Passw0rd!2026</code>. In my lab, this first account of a new server got the role <code>ServerAdmin</code>.</li>
+<li>It logs in with the password.</li>
+<li>It opens the page that turns the authenticator app on, and it reads the secret key from this page.</li>
+<li>It calculates the one-time code from this key and the time, and it sends the code to the server.</li>
+<li>It reads the page with the second factors of the account, and it prints <code>enabled</code> if this page contains the text <code>disable</code>.</li>
+</ol>
+<p>Step 4 uses the public TOTP standard (RFC 6238), with a time step of 30 seconds and 6 digits. The server sets <code>AuthenticatorEnabled</code> to true only if this code is correct. This code is in <code>BTCPayServer/Controllers/UIManageController.Authenticator.cs</code> of version 2.4.1, lines 47 to 58. Thus <code>setup.py</code> turns the authenticator app on in the same way as a user. It does not write this field in the database.</p>
+<p>The check of step 5 is not a proof. In version 2.4.1, the page with the second factors always contains the text <code>disabled</code>, in a script that each such page includes. The page is <code>BTCPayServer/Views/UIManage/TwoFactorAuthentication.cshtml</code>, and it includes the script in line 114. The text is in <code>BTCPayServer/Views/Shared/_Confirm.cshtml</code>, line 41. Thus <code>setup.py</code> prints <code>enabled</code> also if step 4 fails. The word <code>enabled</code> in the output of <code>setup.py</code> does not show the state of the authenticator app.</p>
+<p><code>setup.py</code> adds no entry to the credential list, and it gives the account no phone number. Thus, if step 4 was successful, the lab account has an authenticator app and an empty credential list. In this state, the bug goes around a second factor.</p>
+<p>The lab has these differences from a usual installation:</p>
+<ul>
+<li><strong>Plain HTTP on 127.0.0.1.</strong> A usual server has HTTPS. This difference has no effect on the bug, because the <code>Authorization</code> header is the same in HTTP and in HTTPS. <code>setup.py</code> connects the ports of the two targets only to the address 127.0.0.1. Thus other machines on the network cannot connect to the targets.</li>
+<li><strong>A minimum installation.</strong> The lab has only the database and the BTCPay Server container, with the Bitcoin test network <code>regtest</code>. It has no Bitcoin node, no Lightning node, no store and no wallet. Thus I cannot show what an attacker does with a store, a wallet or a Lightning node.</li>
+<li><strong>Image tags.</strong> <code>setup.py</code> gets the images by their tags <code>2.4.1</code> and <code>2.4.2</code>, and not by a fixed checksum. A tag can point to a different image at a later time, thus a later run can get a different image. The repo has no output in which a target reports its version.</li>
+<li><strong>One change in the database of the fixed target.</strong> The section <em>The negative control</em> explains this change. <code>setup.py</code> does not change the database of the vulnerable target.</li>
+<li><strong>Different ports in my run.</strong> The default ports of <code>setup.py</code> are 8080 for the vulnerable target and 8081 for the fixed target. On my lab machine, other programs used these two ports. Thus my run used the ports 18080 and 18081, with the options <code>--vuln-port</code> and <code>--fixed-port</code> of <code>setup.py</code>. The output and the capture in this post have these two ports. The commands in the section <em>Reproduce it</em> have the default ports.</li>
+</ul>
+<h2 id="the-attack-step-by-step"><a href="#the-attack-step-by-step" class="headerlink" title="The attack, step by step"></a>The attack, step by step</h2><p>The attack is one HTTP request. <code>poc.py</code> does these steps:</p>
+<ol>
+<li>It writes the email address, a colon and the password as one text: <code>admin@lab.local:Lab-Passw0rd!2026</code>.</li>
+<li>It changes this text into Base64. The result is <code>YWRtaW5AbGFiLmxvY2FsOkxhYi1QYXNzdzByZCEyMDI2</code>.</li>
+<li>It sends <code>GET /api/v1/users/me</code> with the header <code>Authorization: Basic YWRtaW5AbGFiLmxvY2FsOkxhYi1QYXNzdzByZCEyMDI2</code>. This address returns the data of the account that sends the request.</li>
+</ol>
+<p><code>poc.py</code> has no secret key of the authenticator app, and it sends no one-time code. It has no API key.</p>
+<p>The vulnerable target then does these steps, by the source code of the section <em>The vulnerable code</em>:</p>
+<ol>
+<li>The handler decodes the header and finds the lab account.</li>
+<li>The credential list of the lab account is empty, thus line 78 does not refuse the request.</li>
+<li>The password is correct, thus line 82 returns a success.</li>
+<li>The handler gives the request the ID of the account, the permission <code>unrestricted</code> and the role <code>ServerAdmin</code>.</li>
+<li>The server runs the code of the address and returns the data of the account with HTTP 200.</li>
+</ol>
+<p>After this first request, <code>poc.py</code> sends four more <code>GET</code> requests with the same header. By default, it waits 4 seconds between these requests. The help text of <code>poc.py</code> gives the reason: the server limits fast requests with Basic authentication from one IP address. I did not calculate if 4 seconds are sufficient for this limit. In the capture, no answer reports a rate limit. The addresses are:</p>
+<ul>
+<li><code>/api/v1/users</code>, the list of all users of the server</li>
+<li><code>/api/v1/stores</code>, the list of the stores that the account can use</li>
+<li><code>/api/v1/server/info</code>, data about the server</li>
+<li><code>/api/v1/server/lightning/BTC/info</code>, data about the internal Lightning node</li>
+</ul>
+<p>The internal Lightning node is a Lightning node that the server itself operates. The API documentation of version 2.4.1 names one permission for the user list and one for the internal Lightning node. It says that these two permissions are available only to an administrator.</p>
+<h2 id="the-proof"><a href="#the-proof" class="headerlink" title="The proof"></a>The proof</h2><h3 id="the-capture"><a href="#the-capture" class="headerlink" title="The capture"></a>The capture</h3><p>The repo has the file <code>capture/exploit.pcap</code>. The README of the capture says that the program tcpdump recorded it in the network of the vulnerable container, during a run of <code>poc.py</code>. The capture has 50 packets, with five requests and their five answers. You can read it with the command <code>tcpdump -nn -A -r capture/exploit.pcap</code>.</p>
+<p>The capture does not show the version of the server. The README of the capture names the image <code>btcpayserver/btcpayserver:2.4.1</code> for the vulnerable container.</p>
+<p>One property of the capture does not agree with <code>poc.py</code> in the repo. <code>poc.py</code> waits between the last four requests, and its default time is 4 seconds. In the capture, each of these three times is 8 seconds. The command in the README of the capture has no option for this time. I do not know the reason for this difference.</p>
+<p>The text below is the first request, from packet 4 of the capture:</p>
+<pre><code class="highlight text">GET /api/v1/users/me HTTP/1.1
+Accept-Encoding: identity
+Host: 127.0.0.1:18080
+User-Agent: Python-urllib/3.11
+Authorization: Basic YWRtaW5AbGFiLmxvY2FsOkxhYi1QYXNzdzByZCEyMDI2
+Accept: application/json
+Connection: close</code></pre>
+
+<p>The request has one <code>Authorization</code> header with the Base64 text of the email address and the password. It has no cookie, no API key and no one-time code.</p>
+<p>The text below is the answer, from packet 6:</p>
+<pre><code class="highlight text">HTTP/1.1 200 OK
+Content-Length: 298
+Connection: close
+Content-Type: application/json; charset=utf-8
+Date: Wed, 04 Nov 2026 08:51:27 GMT
+Server: Kestrel
+[...]
+
+&#123;&quot;id&quot;:&quot;2c043391-91d8-4c83-a0fe-bcbec0ecec35&quot;,&quot;email&quot;:&quot;admin@lab.local&quot;,&quot;name&quot;:null,&quot;imageUrl&quot;:null,&quot;emailConfirmed&quot;:false,&quot;requiresEmailConfirmation&quot;:false,&quot;approved&quot;:true,&quot;requiresApproval&quot;:false,&quot;roles&quot;:[&quot;ServerAdmin&quot;],&quot;invitationUrl&quot;:null,&quot;created&quot;:1793781866,&quot;disabled&quot;:false,&quot;storeQuota&quot;:null&#125;</code></pre>
+
+<p>The answer shows these facts:</p>
+<ul>
+<li><strong><code>HTTP/1.1 200 OK</code>.</strong> The server accepted the request.</li>
+<li><strong><code>Server: Kestrel</code>.</strong> Kestrel is the web server of ASP.NET Core. The <code>Date</code> header gives the time of my run: 2026-11-04, 08:51:27 UTC.</li>
+<li><strong><code>[...]</code>.</strong> I removed five headers there. They tell a browser how to protect the page, and they have no data about the account.</li>
+<li><strong><code>id</code> and <code>email</code>.</strong> The server gives the ID and the email address of the lab account. <code>poc.py</code> did not know this ID before the answer.</li>
+<li><strong><code>roles</code>.</strong> The account has the role <code>ServerAdmin</code>.</li>
+</ul>
+<p>The answer does not show if the account has an authenticator app. The data of the account in this answer has no field for the second factor.</p>
+<p>The table below gives all five requests of the capture. Each request has the same <code>Authorization</code> header:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Packets</th>
+<th>Request</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>4 and 6</td>
+<td><code>GET /api/v1/users/me</code></td>
+<td>HTTP 200, the data of the lab account</td>
+</tr>
+<tr>
+<td>14 and 16</td>
+<td><code>GET /api/v1/users</code></td>
+<td>HTTP 200, a list with one user</td>
+</tr>
+<tr>
+<td>24 and 26</td>
+<td><code>GET /api/v1/stores</code></td>
+<td>HTTP 200, the empty list <code>[]</code></td>
+</tr>
+<tr>
+<td>34 and 36</td>
+<td><code>GET /api/v1/server/info</code></td>
+<td>HTTP 500, with no body</td>
+</tr>
+<tr>
+<td>44 and 46</td>
+<td><code>GET /api/v1/server/lightning/BTC/info</code></td>
+<td>HTTP 404, <code>{&quot;code&quot;:&quot;lightning-not-configured&quot;,&quot;message&quot;:&quot;The internal lightning node is not set up&quot;}</code></td>
+</tr>
+</tbody></table></div>
+<p>Three of these answers need an explanation:</p>
+<ul>
+<li><strong>The user list has one user.</strong> The lab has only the lab account, thus the list of all users has one entry. The answer shows that the server accepted the request for this list.</li>
+<li><strong>HTTP 500 for the server data.</strong> HTTP 500 means that the server had an internal error. I did not examine the cause of this answer, and I do not use it as proof.</li>
+<li><strong>HTTP 404 for the internal Lightning node.</strong> This answer shows that the request passed the login. The next two paragraphs give the reason.</li>
+</ul>
+<p>The handler is a subclass of the class <code>GreenfieldAuthenticationHandler</code>, as line 32 of the handler file shows. This class makes the answer when a handler refuses a request. If the handler refuses a request, the server sends HTTP 401 with the code <code>unauthenticated</code>. This code is in <code>BTCPayServer/Security/GreenField/GreenfieldAuthenticationHandler.cs</code>, lines 23 to 28. If the account does not have the necessary permission, the same file sends HTTP 403, in lines 30 to 41.</p>
+<p>The address for the internal Lightning node has the attribute <code>[Authorize(Policy = Policies.CanUseInternalLightningNode, ...)]</code>. With this attribute, ASP.NET Core runs the function of the address only after the login and the permission check pass. The code <code>lightning-not-configured</code> comes from this function, when it finds no internal Lightning node. This code is in <code>GreenfieldLightningNodeApiController.Internal.cs</code>, lines 145 to 149, and in <code>GreenfieldLightningNodeApiController.cs</code>, lines 372 to 375.</p>
+<p>Thus the server ran the function of the address for a request with only the email address and the password. The lab has no Lightning node, thus the function had no node to use.</p>
+<h3 id="the-output-of-the-poc"><a href="#the-output-of-the-poc" class="headerlink" title="The output of the PoC"></a>The output of the PoC</h3><p>The repo has no log file of a run of <code>poc.py</code>. The block below is the output of <code>poc.py</code> against the vulnerable target, as the first version of this post showed it. The first version made the output shorter, thus the block is not equal to the output of the program. I did not run the programs again for this version of the post.</p>
+<pre><code class="highlight plaintext">$ python3 poc.py --url http://127.0.0.1:18080 --user admin@lab.local \
+    --password &#x27;Lab-Passw0rd!2026&#x27;
+
+[&lt;] Response: HTTP 200
+    &#123;&quot;id&quot;:&quot;2c043391-...&quot;,&quot;email&quot;:&quot;admin@lab.local&quot;,...,&quot;roles&quot;:[&quot;ServerAdmin&quot;],...&#125;
+
+[+] 2FA BYPASS CONFIRMED
+    authenticated as : admin@lab.local
+    roles            : [&#x27;ServerAdmin&#x27;]
+
+[&gt;] Measuring what the bypass unlocks (read-only probes):
+    [+] /api/v1/users                         HTTP 200  (reachable)
+    [+] /api/v1/stores                        HTTP 200  (reachable)
+    [+] /api/v1/server/lightning/BTC/info      HTTP 404  (reachable)</code></pre>
+
+<p>The first version of this post cut these parts of the output:</p>
+<ul>
+<li>The text <code>...</code> in the line with the body shows where the first version cut the body.</li>
+<li>In the line <code>authenticated as</code>, <code>poc.py</code> also prints <code>(id ...)</code> with the ID of the account. The block does not have this part.</li>
+<li>The first version removed some lines. One of them is the line for <code>/api/v1/server/info</code>, which got HTTP 500.</li>
+<li>The number of spaces in the last three lines is different.</li>
+</ul>
+<p>The capture shows the same five requests and their full answers.</p>
+<p>The lines of the block have these meanings:</p>
+<ul>
+<li><strong><code>[&lt;] Response: HTTP 200</code></strong> and the line below it are the status and the body of the first answer. The ID starts with <code>2c043391</code>, as in the capture.</li>
+<li><strong><code>[+] 2FA BYPASS CONFIRMED</code>.</strong> <code>poc.py</code> prints this line each time that the first answer has the status 200. It does not examine if the account has a second factor. Thus this line shows only that the server accepted the email address and the password.</li>
+<li><strong><code>authenticated as</code> and <code>roles</code></strong> are the fields <code>email</code> and <code>roles</code> of the answer.</li>
+<li><strong><code>(reachable)</code>.</strong> <code>poc.py</code> prints this word for each status that is not 401 and not 403. Thus the word shows only that the handler and the permission check did not refuse the request.</li>
+</ul>
+<h3 id="five-requests-one-after-the-other"><a href="#five-requests-one-after-the-other" class="headerlink" title="Five requests one after the other"></a>Five requests one after the other</h3><p><code>verify.py</code> sends <code>GET /api/v1/users/me</code> with the same header 5 times, and it waits 4 seconds between two requests. The repo has no log file of this run. The block below is a part of its output against the vulnerable target, as the first version of this post showed it:</p>
+<pre><code class="highlight plaintext">TEST EXECUTION  (expect HTTP 200 = bypass on the vulnerable target)
+  round  1/5  -&gt;  HTTP 200  [BYPASS]
+  round  2/5  -&gt;  HTTP 200  [BYPASS]
+  round  3/5  -&gt;  HTTP 200  [BYPASS]
+  round  4/5  -&gt;  HTTP 200  [BYPASS]
+  round  5/5  -&gt;  HTTP 200  [BYPASS]
+VERDICT
+  [+] VULNERABLE  -  2FA bypass succeeded 5/5 rounds (100%)</code></pre>
+
+<p>One round is one request. <code>verify.py</code> prints <code>[BYPASS]</code> for a round if the status is 200, and it does not examine the second factor. The last line gives the number of rounds with the status 200: 5 of 5 rounds, which is 100%. The handler has no random step in its source code, thus I expected the same answer in each round.</p>
+<p>Between <code>TEST EXECUTION</code> and <code>VERDICT</code>, <code>verify.py</code> prints more lines. They are a list of the answers and the negative control. The first version of this post did not show the list of the answers.</p>
+<h2 id="the-negative-control"><a href="#the-negative-control" class="headerlink" title="The negative control"></a>The negative control</h2><p>A negative control is the same test against the fixed version. It shows if the fix changes the answer to the same request.</p>
+<h3 id="one-change-in-the-database-of-the-fixed-target"><a href="#one-change-in-the-database-of-the-fixed-target" class="headerlink" title="One change in the database of the fixed target"></a>One change in the database of the fixed target</h3><p>Version 2.4.2 has two new checks in the handler, and the section <em>The fix</em> shows them. The first new check refuses Basic authentication for each account that is more than 5 minutes old, unless the account has the option <code>AllowGreenfieldBasicAuth</code>. The second new check is the fix for the bug of this post.</p>
+<p>With the default options, the first new check refuses the request of a lab account that is more than 5 minutes old. Then the request does not get to the second new check. Thus <code>setup.py</code> turns the option <code>AllowGreenfieldBasicAuth</code> on for the lab account of the fixed target. It writes this option directly in the database <code>btcpay242</code>, with one SQL command. With this option, the request gets to the fix for the bug in each case.</p>
+<p>This change is only in the database of the fixed target, and it makes the fixed target less strict. It does not help the attack on the vulnerable target.</p>
+<h3 id="the-output"><a href="#the-output" class="headerlink" title="The output"></a>The output</h3><p><code>verify.py</code> sent the first request of the PoC to the fixed target. The repo has no log file and no capture of this run. The block below is the output, as the first version of this post showed it:</p>
+<pre><code class="highlight plaintext">NEGATIVE CONTROL (patched target - identical request)
+  http://127.0.0.1:18081/api/v1/users/me  -&gt;  HTTP 401
+  body: &#123;&quot;code&quot;:&quot;unauthenticated&quot;,&quot;message&quot;:&quot;Cannot use Basic authentication
+         when multi-factor is enabled.&quot;&#125;
+  patched rejection: CONFIRMED  (PR #7491 2FA gate)</code></pre>
+
+<p>The lines have these meanings:</p>
+<ul>
+<li><strong><code>HTTP 401</code>.</strong> The fixed target refused the request.</li>
+<li><strong><code>body</code>.</strong> The code <code>unauthenticated</code> shows that the handler refused the request. The message is the text of the check for a second factor. The first version of this post divided this line into two lines. <code>verify.py</code> prints it as one line.</li>
+<li><strong><code>patched rejection: CONFIRMED  (PR #7491 2FA gate)</code>.</strong> <code>verify.py</code> prints this text if the status is 401 and the body contains <code>multi-factor is enabled</code>.</li>
+</ul>
+<p>This message is not new in version 2.4.2. Version 2.4.1 has the same text in line 80 of the handler, behind the check of the credential list. The fix changed the condition before the message, and not the message. In version 2.4.2, the handler sends this message only if <code>IsTwoFactorEnabledAsync</code> is true for the account.</p>
+<p>Thus the fixed target refused the request because it found a second factor on the lab account. Three providers can say yes: the authenticator app, the credential list and the phone. <code>setup.py</code> adds no entry to the credential list, and it gives the account no phone number. Thus my conclusion is that this second factor is the authenticator app. The repo has no test of an account with no authenticator app on the fixed target.</p>
+<p>The comparison of the two release tags on GitHub shows 23 commits that version 2.4.1 does not have. The message in the body shows which check refused the request, thus the other commits are not the cause of the HTTP 401 answer.</p>
+<h2 id="what-this-work-shows-and-its-limits"><a href="#what-this-work-shows-and-its-limits" class="headerlink" title="What this work shows, and its limits"></a>What this work shows, and its limits</h2><p>The levels in the table have these definitions:</p>
+<ul>
+<li><strong>Proven</strong>: the evidence is in the repo.</li>
+<li><strong>Confirmed</strong>: the negative control gave this result. Its output is also in the repo.</li>
+<li><strong>Not reached</strong>: this work did not show it.</li>
+</ul>
+<p>In this post, the evidence of a <strong>Proven</strong> claim is the capture, because the repo has no log file of a run. The output of the negative control is in the README of the repo, and the repo has no log file of it.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Level</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The vulnerable target accepts an API request with only the email address and the password of the lab account. The request has no one-time code. The answer is HTTP 200 with the data of the account and the role <code>ServerAdmin</code></td>
+<td><strong>Proven</strong></td>
+<td><code>capture/exploit.pcap</code>, packets 4 and 6</td>
+</tr>
+<tr>
+<td>The bypass: the lab account of the vulnerable target had the authenticator app on, and the API did not ask for its code</td>
+<td><strong>Proven</strong> only for the second half</td>
+<td>Second half: <code>capture/exploit.pcap</code>, packets 4 and 6. First half: no file in the repo. <code>setup.py</code> turns the app on through the web pages, but the repo has no output of <code>setup.py</code>, and its word <code>enabled</code> is not a proof</td>
+</tr>
+<tr>
+<td>With the same header, the vulnerable target returns the user list of the server</td>
+<td><strong>Proven</strong></td>
+<td><code>capture/exploit.pcap</code>, packets 14 and 16</td>
+</tr>
+<tr>
+<td>With the same header, the request for the internal Lightning node passes the login and the permission check of the vulnerable target. The answer is HTTP 404, because the lab has no Lightning node</td>
+<td><strong>Proven</strong></td>
+<td><code>capture/exploit.pcap</code>, packets 44 and 46</td>
+</tr>
+<tr>
+<td>The fixed target refuses the first request with HTTP 401</td>
+<td><strong>Confirmed</strong></td>
+<td>The output in the section <em>The negative control</em></td>
+</tr>
+<tr>
+<td>A request that changes data. The use of a store, a wallet or a Lightning node through the API</td>
+<td><strong>Not reached</strong></td>
+<td>The PoC sends only <code>GET</code> requests, and the lab has no store, wallet or Lightning node</td>
+</tr>
+<tr>
+<td>The theft of money, or of the credentials of a Lightning node</td>
+<td><strong>Not reached</strong></td>
+<td>I did not try it, and the lab has no money and no Lightning node</td>
+</tr>
+</tbody></table></div>
+<p>The repo has no log file of a run of <code>setup.py</code>, <code>poc.py</code>, <code>check.py</code> or <code>verify.py</code>. The capture is the only file in the repo that has data of a run. Thus four results of this post have no file:</p>
+<ol>
+<li><strong>The authenticator app was on for the lab account of the vulnerable target.</strong> <code>setup.py</code> turns it on through the web pages, as the section <em>The lab</em> says. But the repo has no output of <code>setup.py</code>, and its word <code>enabled</code> does not show the state of the app. The capture also cannot show this state. The negative control supports this result for the fixed target only. That server found a second factor on an account that the same function of <code>setup.py</code> prepared.</li>
+<li><strong>The versions of the two targets.</strong> <code>setup.py</code> starts the images with the tags <code>2.4.1</code> and <code>2.4.2</code>, but no output in the repo shows the version that a target reports.</li>
+<li><strong>The five rounds of <code>verify.py</code>.</strong> Their output is only in this post and in the README of the repo.</li>
+<li><strong>The negative control.</strong> Its output is only in this post and in the README of the repo.</li>
+</ol>
+<p>The programs <code>poc.py</code>, <code>check.py</code> and <code>verify.py</code> do not examine the second factor. They print the words <code>BYPASS</code> or <code>VULNERABLE</code> for each HTTP 200 answer. Thus these words add nothing to the HTTP status.</p>
+<p>The first version of this post also gave three values from the database of the lab. They were <code>TwoFactorEnabled=true</code>, a stored <code>AuthenticatorKey</code>, and no entry in the credential list. The repo has no file with this database query. And two of these values do not show that the authenticator app is on:</p>
+<ul>
+<li><code>TwoFactorEnabled</code> is true for each account of version 2.4.1, as the section <em>What <code>IsTwoFactorEnabledAsync</code> examines</em> shows.</li>
+<li>The server stores the <code>AuthenticatorKey</code> when the user opens the page for the authenticator app. At that time, the user did not confirm a one-time code yet. This code is in <code>UIManageController.Authenticator.cs</code>, lines 105 to 112.</li>
+</ul>
+<p>The field that shows the state of the authenticator app is <code>AuthenticatorEnabled</code>. The first version of this post did not give its value.</p>
+<p>The README of the repo also says that the login page in the browser asked the lab account for the second factor. The source code of the section <em>What the login page in the browser does</em> agrees with this statement. But the repo has no output and no file of this test.</p>
+<p>I did not test these cases:</p>
+<ul>
+<li>A version that is not 2.4.1 or 2.4.2. I have no result for the other versions.</li>
+<li>An account that is not an administrator.</li>
+<li>An account with a security key, an LNURL-auth key or a passkey, on the two versions.</li>
+<li>A request that changes data.</li>
+<li>A server with a store, a wallet or a Lightning node.</li>
+<li>A server with HTTPS and a reverse proxy, which is the usual installation. A reverse proxy is a web server in front of the application that receives the requests of the clients.</li>
+</ul>
+<p>The project gives no number of affected servers.</p>
+<h2 id="detection"><a href="#detection" class="headerlink" title="Detection"></a>Detection</h2><p>The repo has three Suricata rules and two Sigma rules. Suricata is a program that reads network traffic and gives an alert when a rule matches. Sigma is a standard format for rules that search in logs. All five rules are <strong>experimental &#x2F; minimally validated</strong>.</p>
+<p>The README of the repo gives the tests of the Suricata rules, and the repo has no output file of these tests. The README names no test of the Sigma rules. It also names no test of a rule against a sample of usual traffic or of usual logs. Thus I have no result for false alerts.</p>
+<h3 id="the-suricata-rules-for-the-request"><a href="#the-suricata-rules-for-the-request" class="headerlink" title="The Suricata rules for the request"></a>The Suricata rules for the request</h3><p>The first rule is below. A SID is the number of a Suricata rule, and this rule has the SID 9100001:</p>
+<pre><code class="highlight text">alert http any any -&gt; any any ( \
+    msg:&quot;BTCPAY Greenfield API HTTP Basic authentication (possible TOTP 2FA bypass PR#7491)&quot;; \
+    flow:established,to_server; \
+    http.uri; content:&quot;/api/v1/&quot;; startswith; \
+    http.header; content:&quot;Authorization|3a 20|Basic &quot;; nocase; \
+    classtype:attempted-admin; \
+    reference:url,github.com/btcpayserver/btcpayserver/pull/7491; \
+    metadata:cwe CWE-287, affected_version 2.4.1, fixed_version 2.4.2; \
+    sid:9100001; rev:1;)</code></pre>
+
+<p>The rule matches an HTTP request that has these two properties:</p>
+<ul>
+<li>The address starts with <code>/api/v1/</code>.</li>
+<li>A header starts with <code>Authorization: Basic </code>. In the rule, <code>|3a 20|</code> is the colon and the space. The word <code>nocase</code> means that the rule ignores the difference between capital letters and small letters.</li>
+</ul>
+<p>The second rule has the SID 9100002. It has the same two conditions, and the address must start with <code>/api/v1/users</code>, <code>/api/v1/server</code> or <code>/api/v1/stores</code>. Thus it matches Basic authentication for the user list, the server data, the stores and the internal Lightning node. The first rule also matches each of these requests. The comment in the rule file says that the second rule is for the addresses with the data of the administrator and of the money. Thus a defender can give its alerts a higher priority.</p>
+<p>The README of the repo says that these two rules gave alerts for each of the five requests of the capture. The test command of the README is:</p>
+<pre><code class="highlight bash">suricata -r capture/exploit.pcap -S detection/btcpay-greenfield-2fa-bypass.rules -l /tmp/suri -k none</code></pre>
+
+<p>The option <code>-S</code> tells Suricata to load only this rule file. The option <code>-k none</code> tells Suricata not to examine the checksums of the packets. The README does not give the reason for this option. The program tcpdump reports that the TCP checksums of the packets in the capture are not correct. The repo has no result of a test without this option. I did not examine if a sensor on a real network needs this option.</p>
+<p>These two rules have four limits:</p>
+<ol>
+<li>They match each request with Basic authentication to the API. Thus they also match a legitimate client that uses this method, and a request with an incorrect password.</li>
+<li>They see only the request. They do not show if the server accepted the request, or if the account has a second factor.</li>
+<li>They need plain HTTP. A usual server has HTTPS, and then Suricata sees only encrypted data. The rules are for the plain HTTP connection between a reverse proxy and the application, or for traffic that a device decrypts. A reverse proxy is a web server in front of the application that receives the requests of the clients.</li>
+<li>An alert shows an attempt, and not a login, on each version. Version 2.4.2 and later turn Basic authentication off by default for accounts that are more than 5 minutes old. But the method still works there for a new account and for an account with the option <code>AllowGreenfieldBasicAuth</code>. Thus only the answer of the server shows if the login passed.</li>
+</ol>
+<h3 id="the-suricata-rule-for-the-answer"><a href="#the-suricata-rule-for-the-answer" class="headerlink" title="The Suricata rule for the answer"></a>The Suricata rule for the answer</h3><p>The third rule has the SID 9100003. It matches an answer that contains the text <code>Cannot use Basic authentication when multi-factor is enabled</code>. The README says that this rule gave an alert on a capture of an answer of version 2.4.2. That capture is not in the repo.</p>
+<p>The comment in the rule file says that only a fixed server sends this message. The source code does not agree. Version 2.4.1 sends the same message for an account with an entry in the credential list, in line 80 of the handler. Thus an alert of this rule shows two things. A client tried Basic authentication for an account with a second factor, and the server refused it. The alert does not show the version of the server.</p>
+<p>This rule has two more limits:</p>
+<ul>
+<li><strong>Versions 2.4.2 to 2.4.7.</strong> With the default options, the server refuses an account that is more than 5 minutes old before the check for a second factor. It sends a different message for this. That message says that this user cannot use Basic authentication for the API. The rule does not match that message.</li>
+<li><strong>Versions 2.5.0 and 2.5.1.</strong> The handler sends one message, <code>Basic authentication failed</code>, for each reason. This code is in lines 69 to 89 of the handler of version 2.5.1. Thus the rule cannot match an answer of version 2.5.0 or later.</li>
+</ul>
+<h3 id="the-sigma-rules-for-the-access-log"><a href="#the-sigma-rules-for-the-access-log" class="headerlink" title="The Sigma rules for the access log"></a>The Sigma rules for the access log</h3><p>The two Sigma rules search in the access log of a reverse proxy. An access log has one line for each request. The comment in the rule file gives the reason for this log. It says that BTCPay Server, with its default options, does not write the decision of the handler to its own log. The repo has no log of BTCPay Server that shows this.</p>
+<ul>
+<li>The first rule matches a request to an address that contains <code>/api/v1/</code>, with an <code>Authorization</code> header that starts with <code>Basic </code>.</li>
+<li>The second rule matches a request with such a header to an address that starts with <code>/api/v1/users</code>, <code>/api/v1/server</code> or <code>/api/v1/stores</code>.</li>
+</ul>
+<p>These rules have the limits 1, 2 and 4 of the Suricata rules for the request. They also have a condition: the access log must have the first word of the <code>Authorization</code> header. A usual access log does not have it.</p>
+<p>Be careful with the <code>log_format</code> line in the comment of the rule file. It is a configuration line for the web server nginx. The comment says that the line writes only the first word of the header to the log. This statement is not correct. The line writes the complete header, and for Basic authentication the complete header contains the password of the user.</p>
+<p>Do not use this line. Write only the first word of the header to the log. I have no tested configuration line for this. On 2026-12-28, the rule files in the repo still have this line and the two comments that are not correct.</p>
+<p>The rules and their comments: <a target="_blank" rel="noopener" href="https://github.com/al4n4n/achilles-heel/tree/main/btcpay-greenfield-2fa-bypass/detection">detection&#x2F;</a>.</p>
+<h2 id="the-fix"><a href="#the-fix" class="headerlink" title="The fix"></a>The fix</h2><h3 id="what-the-fix-changes"><a href="#what-the-fix-changes" class="headerlink" title="What the fix changes"></a>What the fix changes</h3><p>The fix is commit <code>c173a91</code> of PR #7491. It changes one line of the handler. The code below is lines 77 to 87 of the handler in version 2.4.2. The <code>// &lt;--</code> comments are mine:</p>
+<pre><code class="highlight csharp"><span class="keyword">if</span> (user <span class="keyword">is</span> <span class="literal">null</span>)
+    <span class="keyword">return</span> Fail(<span class="string">$&quot;Basic authentication failed&quot;</span>);
+<span class="keyword">if</span> (!isNewAccount &amp;&amp; user.GetBlob()?.AllowGreenfieldBasicAuth <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">true</span>)       <span class="comment">// &lt;-- new, from PR #7492</span>
+    <span class="keyword">return</span> Fail(<span class="string">&quot;Basic authentication for the Greenfield API is not enabled for this user.&quot;</span>);
+<span class="keyword">if</span> (<span class="keyword">await</span> signInManager.IsTwoFactorEnabledAsync(user))                          <span class="comment">// &lt;-- the fix, from PR #7491</span>
+&#123;
+    <span class="keyword">return</span> Fail(<span class="string">&quot;Cannot use Basic authentication when multi-factor is enabled.&quot;</span>);
+&#125;
+<span class="keyword">var</span> result = <span class="keyword">await</span> signInManager.CheckPasswordSignInAsync(user, password, <span class="literal">true</span>);
+<span class="keyword">if</span> (!result.Succeeded)
+    <span class="keyword">return</span> Fail(result.ToString());</code></pre>
+
+<p>Line 81 replaces <code>user.Fido2Credentials.Any()</code> with <code>await signInManager.IsTwoFactorEnabledAsync(user)</code>. This function is the same function that the login page in the browser calls. Thus the handler and the login page now make the same decision about a second factor.</p>
+<p>The new code stops the attack for this reason. The lab account has an authenticator app, thus <code>AuthenticatorEnabled</code> is true and the account has a secret key. Then the provider for the authenticator app says yes, and <code>IsTwoFactorEnabledAsync</code> is true. The provider files are the same in version 2.4.1 and in version 2.4.2. The handler refuses the request in line 83, before it examines the password in line 85. The attacker gets HTTP 401 with a correct password.</p>
+<p>By the source code, the new check has these results for the entries of the credential list:</p>
+<ul>
+<li><strong>A security key or an LNURL-auth key.</strong> The provider for the credential list says yes, thus the handler refuses the request, as in version 2.4.1.</li>
+<li><strong>A passkey.</strong> The provider for the credential list does not count a passkey. The comment in its source code says that a passkey is not a second factor. Thus the new check does not refuse an account because of a passkey. An owner who wants a second factor for an account needs an authenticator app, a security key or an LNURL-auth key.</li>
+</ul>
+<p>I did not test an account with a security key, an LNURL-auth key or a passkey.</p>
+<h3 id="the-second-change-basic-authentication-is-off-by-default"><a href="#the-second-change-basic-authentication-is-off-by-default" class="headerlink" title="The second change: Basic authentication is off by default"></a>The second change: Basic authentication is off by default</h3><p>Version 2.4.2 also has PR #7492, which is commit <code>61cb070</code>. This change does not repair the bug. It makes Basic authentication more difficult to use for an attack. The pull request says that, in practice, no one uses Basic authentication for the API.</p>
+<p>The change adds line 79 of the code above, and it calculates <code>isNewAccount</code> in lines 63 and 64. An account is new for 5 minutes after its creation, and a new account can use Basic authentication. For an older account, the handler refuses Basic authentication, unless the user turned the option <code>AllowGreenfieldBasicAuth</code> on. The pull request gives the reason for the 5 minutes. A program that makes an account needs a short time to make an API key for it.</p>
+<p>Thus version 2.4.2 has two checks before the password check. For an attack with Basic authentication, the account must be new or have the option, and it must have no second factor.</p>
+<p>I read each file that PR #7492 changes. The handler is the only place in these files that uses the option for a decision, in line 79. The other places show the option or change it. They are the account page of the user, and the API request that changes the data of the current user. I did not read the other files of version 2.4.2 for this option. Version 2.4.1 does not have this option.</p>
+<p>I tested the option only in the state on, for the negative control. I did not test the state off.</p>
+<h3 id="what-the-owner-of-a-server-must-do"><a href="#what-the-owner-of-a-server-must-do" class="headerlink" title="What the owner of a server must do"></a>What the owner of a server must do</h3><p>Version 2.4.2 is the first version with the fix, and its Docker image is available on Docker Hub. But version 2.4.2 is not the version to install now. The <a target="_blank" rel="noopener" href="https://github.com/btcpayserver/btcpayserver/releases">release list</a> of the project on GitHub has seven later releases: 2.4.3 to 2.4.7, 2.5.0 and 2.5.1. The release note or the release article of each release from 2.4.3 to 2.5.0 names security changes. Thus version 2.4.2 does not have each security fix of the project.</p>
+<p>Two release notes show how many security changes came later. The note of version 2.4.7 says that the release corrects 85 results of a security scan. By the same note, one of these results has the severity critical. The note of version 2.5.0 says that the project closed 181 security reports after version 2.4.7.</p>
+<p>On 2026-12-28, the newest release is 2.5.1, with the date 2026-12-17. Its handler has the fix, and its Docker image is available on Docker Hub. I found no page of the project that says which older versions get updates. Thus my advice is the newest release. These are the steps:</p>
+<ol>
+<li><strong>Install the newest release.</strong> The advisory of the project gives the path for a standard installation: Server Settings, then Maintenance, then Update.</li>
+<li><strong>Change each password that a different person possibly knows.</strong> With this bug, the password alone was sufficient for the API. The update does not change the passwords.</li>
+<li><strong>Examine the API keys of each account, and delete each key that you do not know.</strong> An API key is a credential of its own, because the client sends only the key. No page of the project says that the update deletes API keys.</li>
+<li><strong>Use API keys for programs, and leave the option <code>AllowGreenfieldBasicAuth</code> off.</strong> An API key has only the permissions that you select. Basic authentication has all the permissions of the account. The option is off by default in version 2.4.2. The section above gives the source code that I read for this option, and I did not test the state off.</li>
+<li><strong>Follow the advice of the project about the attacks.</strong> This advice is about the different vulnerability, but it is for the same versions. The two paragraphs below give it.</li>
+</ol>
+<p>The security advisory of the project tells users of LND to examine their node for actions that they did not do. It says that the update makes new macaroon files. It also tells users who have their own access path to the LND node to replace the credentials of the node.</p>
+<p>The page of 2026-11-02 is for servers that had version 2.4.1 or earlier at the time of the warning of 2026-11-01. It says that an update does not remove the access that an attacker already has. Thus it recommends a new server and a new wallet for these servers. It also tells the owners to replace the passwords, the API credentials and the Lightning credentials that the old server was able to use.</p>
+<h2 id="advisory-and-fix"><a href="#advisory-and-fix" class="headerlink" title="Advisory and fix"></a>Advisory and fix</h2><div class="table"><table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Event</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>2026-08-04</td>
+<td>The project accepts PR #7491, the fix, as commit <code>c173a91</code></td>
+</tr>
+<tr>
+<td>2026-08-05</td>
+<td>The project accepts PR #7492, the second change, as commit <code>61cb070</code></td>
+</tr>
+<tr>
+<td>2026-08-07</td>
+<td>The project publishes version 2.4.2. On the same day, it publishes the security advisory about the different vulnerability</td>
+</tr>
+<tr>
+<td>2026-11-04</td>
+<td>I reproduced the bug on BTCPay Server 2.4.1. The answers in the capture have this date</td>
+</tr>
+</tbody></table></div>
+<p>PR #7491 says that benthecarman reported the bug. The release note of version 2.4.2 says that brunoerg and benthecarman reported issues to the project. It does not say which issue each of them reported.</p>
+<p>I found no CVE number and no security advisory for this bug on 2026-12-28. CWE is a public list of the types of weaknesses in software. The number for this bug type is CWE-287, which is the number for incorrect authentication.</p>
+<p>No source gives a CVSS score for this bug. CVSS is a standard score for the severity of a vulnerability, from 0 to 10. The README of the repo has my estimate: the CVSS 3.1 vector <code>CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H</code>. The formula of the standard gives 8.8 for this vector. The values of the vector have these meanings:</p>
+<ul>
+<li><strong><code>AV:N</code></strong>: the attacker sends the request over the network.</li>
+<li><strong><code>AC:L</code></strong>: the attack needs no special condition that the attacker cannot control.</li>
+<li><strong><code>PR:L</code></strong>: the attacker needs the credentials of an account.</li>
+<li><strong><code>UI:N</code></strong>: the attack needs no action of a user.</li>
+<li><strong><code>S:U</code></strong>: the effect stays in BTCPay Server.</li>
+<li><strong><code>C:H</code>, <code>I:H</code> and <code>A:H</code></strong>: a high effect on the secrecy, the correctness and the availability of the data.</li>
+</ul>
+<p>The last three values are an estimate for an administrator account. I showed only read requests.</p>
+<h2 id="reproduce-it"><a href="#reproduce-it" class="headerlink" title="Reproduce it"></a>Reproduce it</h2><p>You need Docker and Python 3.8 or later. The programs use only the standard library of Python. Run them only against the lab.</p>
+<pre><code class="highlight bash">git <span class="built_in">clone</span> https://github.com/al4n4n/achilles-heel.git &amp;&amp; <span class="built_in">cd</span> achilles-heel/btcpay-greenfield-2fa-bypass
+python3 setup.py                    <span class="comment"># boots lab, provisions TOTP 2FA</span>
+python3 check.py  --url http://127.0.0.1:8080 --user admin@lab.local --password <span class="string">&#x27;Lab-Passw0rd!2026&#x27;</span>
+python3 poc.py    --url http://127.0.0.1:8080 --user admin@lab.local --password <span class="string">&#x27;Lab-Passw0rd!2026&#x27;</span>
+python3 verify.py --url http://127.0.0.1:8080 --fixed-url http://127.0.0.1:8081 \
+                  --user admin@lab.local --password <span class="string">&#x27;Lab-Passw0rd!2026&#x27;</span> --rounds 5
+python3 setup.py --teardown</code></pre>
+
+<p>The commands do these steps:</p>
+<ol>
+<li><code>setup.py</code> starts the vulnerable target on port 8080 and the fixed target on port 8081. For each target, it prints a line that ends with <code>provisioning: enabled</code>. This line does not show that the authenticator app is on, as the section <em>The lab</em> explains. Then it prints <code>LAB READY</code>.</li>
+<li><code>check.py</code> sends two requests. The first request has no <code>Authorization</code> header, and the program uses it to see that the address needs a login. The second request has the email address and the password. For the vulnerable target, it prints <code>[+] VULNERABLE (confidence: high)</code>, and its exit code is 0. It prints this line for each HTTP 200 answer, and it does not examine the second factor. For the fixed target, the exit code is 1.</li>
+<li><code>poc.py</code> sends the five requests of the section <em>The attack, step by step</em>. For the vulnerable target, it prints <code>[+] 2FA BYPASS CONFIRMED</code>, and its exit code is 0. If the server refuses the first request, the exit code is 1.</li>
+<li><code>verify.py</code> sends the first request 5 times to the vulnerable target, and one request for the user list. Then it sends the first request one time to the fixed target. Its exit code is 0 if one round or more got HTTP 200.</li>
+<li><code>setup.py --teardown</code> removes the lab.</li>
+</ol>
+<p>If a program reports a rate limit, wait one minute and start the program again. The handler limits the number of requests with Basic authentication from one IP address.</p>
+<p>To examine the state of the authenticator app yourself, log in to the vulnerable target in a browser as the lab account. By the source code, the login page asks for the one-time code only if the account has a second factor.</p>
+<p>With these commands, you can do again each test that has the level Proven or Confirmed. You can also compare the requests with the file <a target="_blank" rel="noopener" href="https://github.com/al4n4n/achilles-heel/tree/main/btcpay-greenfield-2fa-bypass/capture">capture&#x2F;exploit.pcap</a>. The <a target="_blank" rel="noopener" href="https://github.com/al4n4n/achilles-heel/blob/main/btcpay-greenfield-2fa-bypass/README.md">README of the repo</a> has a list of the files of the repo.</p>
+<h2 id="references"><a href="#references" class="headerlink" title="References"></a>References</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://github.com/btcpayserver/btcpayserver/pull/7491">PR #7491, the fix</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/btcpayserver/btcpayserver/pull/7492">PR #7492, Basic authentication off by default</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/btcpayserver/btcpayserver/releases/tag/v2.4.2">Release note of BTCPay Server 2.4.2</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/btcpayserver/btcpayserver/releases">Release list of BTCPay Server</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/btcpayserver/btcpayserver/blob/v2.4.1/BTCPayServer/Security/GreenField/BasicAuthenticationHandler.cs">The handler in version 2.4.1</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/btcpayserver/btcpayserver/blob/v2.4.2/BTCPayServer/Security/GreenField/BasicAuthenticationHandler.cs">The handler in version 2.4.2</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/btcpayserver/btcpayserver/blob/v2.5.1/BTCPayServer/Security/GreenField/BasicAuthenticationHandler.cs">The handler in version 2.5.1</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/btcpayserver/btcpayserver/blob/v2.4.1/BTCPayServer/Controllers/UIAccountController.cs">The login function of the browser in version 2.4.1</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/btcpayserver/btcpayserver/blob/v2.4.1/BTCPayServer/wwwroot/swagger/v1/swagger.template.json">API documentation of version 2.4.1, source file</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/dotnet/aspnetcore/blob/v10.0.0/src/Identity/Core/src/SignInManager.cs">SignInManager.cs of ASP.NET Core at the tag v10.0.0</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/dotnet/aspnetcore/blob/v8.0.0/src/Identity/Core/src/SignInManager.cs">SignInManager.cs of ASP.NET Core at the tag v8.0.0</a></li>
+<li><a target="_blank" rel="noopener" href="https://blog.btcpayserver.org/security-advisory-btcpay-server-2-4-2/">Security advisory of the project for version 2.4.2, about the different vulnerability</a></li>
+<li><a target="_blank" rel="noopener" href="https://blog.btcpayserver.org/btcpay-server-security-incident-2-4-1-and-earlier/">Page of the project about the attacks on version 2.4.1 and earlier</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.cve.org/CVERecord?id=CVE-2026-119757">CVE-2026-119757, the different vulnerability</a></li>
+<li><a target="_blank" rel="noopener" href="https://en.cryptonomist.ch/2026/08/08/btcpay-server-vulnerability/">Article of The Cryptonomist with the answer of the developer, 2026-08-08</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.rfc-editor.org/rfc/rfc7617">RFC 7617, Basic authentication</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.rfc-editor.org/rfc/rfc6238">RFC 6238, TOTP</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/al4n4n/achilles-heel/tree/main/btcpay-greenfield-2fa-bypass">PoC, lab, capture and rules</a></li>
+</ul>
+
+</article>
+<p class="next">Next: <a href="/CVE-2026-139968-Movable-Type-Data-API-Perl-Code-Injection/">Movable Type Pre-Auth RCE Through Data API Code Injection on Default Installs</a></p>
+
+</main>
+<dialog id="search" aria-label="Search" data-index="/search.json">
+  <form>
+    <input type="search" aria-label="Search posts" placeholder="Search titles, CVE numbers and text" autocomplete="off" spellcheck="false" autofocus>
+    <p role="status"></p>
+    <ul></ul>
+  </form>
+</dialog>
+
+</body>
+</html>

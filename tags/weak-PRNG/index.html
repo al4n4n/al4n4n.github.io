@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tag: weak-PRNG | Al4n4n&#39;s Blog</title>
+<script>
+{
+  // Set the theme before the page shows: the choice of the reader, or the setting of the system.
+  let choice;
+  try { choice = localStorage.getItem('theme'); } catch {}
+  document.documentElement.dataset.theme = choice || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+}
+</script>
+<link rel="canonical" href="https://blog.al4n4n.com/tags/weak-PRNG/">
+<meta name="description" content="Vulnerability research by Al4n4n: source-level CVE analyses, root causes, and working PoCs.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Al4n4n&#39;s Blog">
+<meta property="og:url" content="https://blog.al4n4n.com/tags/weak-PRNG/">
+<meta property="og:site_name" content="Al4n4n&#39;s Blog">
+<meta property="og:description" content="Vulnerability research by Al4n4n: source-level CVE analyses, root causes, and working PoCs.">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://blog.al4n4n.com/images/og.png">
+<meta property="article:author" content="Al4n &quot;Dadb0d&quot; 4n">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://blog.al4n4n.com/images/og.png">
+<link rel="icon" href="/images/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="/images/favicon-192x192.png">
+<link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+<link rel="preload" href="/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/style.css">
+<script src="/js/site.js" defer></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4c280a5d2f064d3290f81891059072fc"}'></script>
+
+<meta name="generator" content="Hexo 8.1.1"><link rel="alternate" href="/atom.xml" title="Al4n4n's Blog" type="application/atom+xml">
+</head>
+<body>
+<header class="side">
+<div class="stay">
+  <a class="name" href="/"><img src="/images/logo.png" alt="" width="56" height="56">Al4n4n</a>
+  <p class="intro">I reproduce public security bugs, explain why they happen, and share a PoC that runs.</p>
+  <div class="tools">
+    <button type="button" data-open="search" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/></svg><span>Search</span><kbd>/</kbd></button>
+    <button type="button" class="theme" aria-label="Change between light and dark" title="Change between light and dark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/></svg></button>
+  </div>
+  <nav aria-label="Main">
+    <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Posts</a>
+    <a href="/categories/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.500V4h8.500l7.500 7.500-8.500 8.500z"/><circle cx="8.300" cy="8.300" r=".8" fill="currentColor"/></svg>Topics</a>
+    <ul>
+      <li><a href="/categories/Web-Apps/">Web Apps<span>11</span></a></li>
+      <li><a href="/categories/Browsers-and-Desktop-Apps/">Browsers and Desktop Apps<span>6</span></a></li>
+      <li><a href="/categories/Language-Runtimes/">Language Runtimes<span>6</span></a></li>
+      <li><a href="/categories/Libraries-and-Dev-Tools/">Libraries and Dev Tools<span>5</span></a></li>
+      <li><a href="/categories/Kernel-and-Firmware/">Kernel and Firmware<span>5</span></a></li>
+      <li><a href="/categories/Servers/">Servers<span>3</span></a></li>
+    </ul>
+    <a href="/about/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.200" r="3.700"/><path d="M4.800 20a7.200 7.200 0 0 1 14.400 0"/></svg>About</a>
+    <a target="_blank" rel="noopener" href="https://github.com/al4n4n/achilles-heel"><svg viewBox="0 0 24 24" aria-hidden="true" class="solid"><path d="M12 1.800a10.400 10.400 0 0 0-3.300 20.300c.5.1.7-.2.7-.5v-1.800c-2.900.6-3.500-1.400-3.500-1.400-.5-1.200-1.200-1.500-1.200-1.500-.9-.6.1-.6.1-.6 1 .1 1.600 1.100 1.600 1.100.9 1.600 2.400 1.100 3 .9.1-.7.4-1.100.7-1.400-2.300-.3-4.800-1.200-4.800-5.200 0-1.100.4-2.100 1.100-2.800-.1-.3-.5-1.300.1-2.800 0 0 .9-.3 2.900 1.100a10 10 0 0 1 5.200 0c2-1.400 2.900-1.100 2.900-1.100.6 1.500.2 2.500.1 2.800.7.7 1.100 1.700 1.100 2.800 0 4-2.500 4.900-4.800 5.200.4.3.7 1 .7 1.900v2.800c0 .3.2.6.7.5A10.400 10.400 0 0 0 12 1.800Z"/></svg>GitHub</a>
+    <a href="/atom.xml"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a8 8 0 0 1 8 8M5 4.500A14.500 14.500 0 0 1 19.500 19"/><circle cx="6.200" cy="17.800" r="1" fill="currentColor"/></svg>RSS</a>
+  </nav>
+</div>
+</header>
+
+<main>
+<h1>weak-PRNG</h1>
+<div class="posts">
+<article>
+  <h2><a href="/CVE-2026-61500-Rejetto-HFS-Session-Forgery-Predictable-Signing-Key/">Rejetto HFS Pre-Auth RCE Through Session Cookie Forgery</a></h2>
+  <p class="preview">CVE-2026-61500: Rejetto HFS 3.0.0-3.2.0 signs session cookies with a Math.random() key. CVSS 9.8, in CISA KEV. My PoC forges an admin cookie and runs code.</p>
+  <p class="info"><a href="/categories/Web-Apps/">Web Apps</a><time datetime="2026-12-01T08:00:00.000Z">December 1, 2026</time></p>
+</article>
+</div>
+
+
+</main>
+<dialog id="search" aria-label="Search" data-index="/search.json">
+  <form>
+    <input type="search" aria-label="Search posts" placeholder="Search titles, CVE numbers and text" autocomplete="off" spellcheck="false" autofocus>
+    <p role="status"></p>
+    <ul></ul>
+  </form>
+</dialog>
+
+</body>
+</html>
