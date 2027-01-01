@@ -2,6 +2,15 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   
   <url>
+    <loc>https://blog.al4n4n.com/CVE-2026-160795-SOGo-SOPE-Backslash-Path-Traversal/</loc>
+    
+    <lastmod>2027-01-01</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
     <loc>https://blog.al4n4n.com/CVE-2026-139968-Movable-Type-Data-API-Perl-Code-Injection/</loc>
     
     <lastmod>2026-12-25</lastmod>
@@ -346,7 +355,7 @@
 
   <url>
     <loc>https://blog.al4n4n.com/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
@@ -356,42 +365,42 @@
   
   <url>
     <loc>https://blog.al4n4n.com/categories/Web-Apps/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
   </url>
   
   <url>
     <loc>https://blog.al4n4n.com/categories/Browsers-and-Desktop-Apps/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
   </url>
   
   <url>
     <loc>https://blog.al4n4n.com/categories/Language-Runtimes/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
   </url>
   
   <url>
     <loc>https://blog.al4n4n.com/categories/Libraries-and-Dev-Tools/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
   </url>
   
   <url>
     <loc>https://blog.al4n4n.com/categories/Servers/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
   </url>
   
   <url>
     <loc>https://blog.al4n4n.com/categories/Kernel-and-Firmware/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
   </url>

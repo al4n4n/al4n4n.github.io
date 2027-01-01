@@ -1,3 +1,4 @@
+https://blog.al4n4n.com/CVE-2026-160795-SOGo-SOPE-Backslash-Path-Traversal/
 https://blog.al4n4n.com/CVE-2026-139968-Movable-Type-Data-API-Perl-Code-Injection/
 https://blog.al4n4n.com/categories/
 https://blog.al4n4n.com/CVE-2026-142621-Grafana-SQL-Expressions-Race-Condition/
